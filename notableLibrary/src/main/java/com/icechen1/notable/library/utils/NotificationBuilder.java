@@ -145,7 +145,8 @@ public class NotificationBuilder {
 
         NotificationManagerCompat notificationManager = NotificationManagerCompat.from(cxt);
 
-        // Hide the notification after it's selected
+        // Keep the quick add notification always visible and not swipeable
+        noti.flags |= Notification.FLAG_ONGOING_EVENT;
         noti.flags |= Notification.FLAG_NO_CLEAR;
 
         notificationManager.notify(-1, noti);
