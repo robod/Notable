@@ -7,6 +7,7 @@ import android.preference.ListPreference;
 import android.preference.PreferenceManager;
 import android.view.MenuItem;
 
+import com.icechen1.notable.library.utils.DynamicColorsHelper;
 import com.icechen1.notable.library.utils.InsetsHelper;
 
  public class PreferencesActivity extends com.lb.material_preferences_library.PreferenceActivity {
@@ -19,9 +20,11 @@ import com.icechen1.notable.library.utils.InsetsHelper;
      //Called when the activity is first created.
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean("dark_theme", false)){
+        boolean darkTheme = PreferenceManager.getDefaultSharedPreferences(this).getBoolean("dark_theme", false);
+        if (darkTheme){
             setTheme(R.style.AppThemeDark);
         }
+        DynamicColorsHelper.apply(this, darkTheme);
 
         super.onCreate(savedInstanceState);
 
