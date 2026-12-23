@@ -5,8 +5,10 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
-import android.support.v4.app.FragmentActivity;
-import android.support.v7.widget.Toolbar;
+import android.os.Build;
+import androidx.fragment.app.FragmentActivity;
+import androidx.appcompat.widget.Toolbar;
+import com.google.android.material.snackbar.Snackbar;
 import android.text.format.DateFormat;
 import android.text.util.Linkify;
 import android.view.MenuItem;
@@ -174,10 +176,40 @@ public class DetailActivity extends FragmentActivity {
     	finish();
     }
     
+    	private boolean donePending;
+
     public void doneBtn(View v){
-        if (item != null) {
-            NotificationService.dismissAsync(this, item.getID());
+        if (donePending) {
+            return;
         }
-    	finish();
+        if (item == null) {
+            finish();
+            return;
+        }
+        donePending = true;
+        final NotificationItem doneItem = item;
+        NotificationService.dismissAsync(this, doneItem.getID());
+        final boolean[] undone = {false};
+        View root = findViewById(android.R.id.content);
+        Snackbar.make(root, R.string.deleted_item, Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo, new View.OnClickListener() {
+                    @Override
+                    public void onClick(View view) {
+                        undone[0] = true;
+                        donePending = false;
+                        NotificationService.restoreItemAsync(DetailActivity.this, doneItem);
+                    }
+                })
+                .setCallback(new Snackbar.Callback() {
+                    @Override
+                    public void onDismissed(Snackbar snackbar, int event) {
+                        if (!undone[0] && !isFinishing()
+                                && (Build.VERSION.SDK_INT < 17 || !isDestroyed())) {
+                            finish();
+                        }
+                        super.onDismissed(snackbar, event);
+                    }
+                })
+                .show();
     }
 }

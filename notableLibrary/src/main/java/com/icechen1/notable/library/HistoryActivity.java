@@ -9,22 +9,26 @@ import android.database.Cursor;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
-import android.support.design.widget.Snackbar;
 import android.annotation.SuppressLint;
-import android.support.v4.view.OnApplyWindowInsetsListener;
-import android.support.v4.view.ViewCompat;
-import android.support.v4.view.WindowInsetsCompat;
-import android.support.v7.app.AlertDialog;
-import android.support.v7.app.AppCompatActivity;
-import android.support.v7.widget.LinearLayoutManager;
-import android.support.v7.widget.RecyclerView;
-import android.support.v7.widget.Toolbar;
-import android.support.v7.widget.helper.ItemTouchHelper;
+import androidx.core.view.OnApplyWindowInsetsListener;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.appcompat.app.AlertDialog;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.appcompat.widget.Toolbar;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import com.google.android.material.snackbar.Snackbar;
 import android.view.MenuItem;
 import android.view.View;
 
 import com.icechen1.notable.library.utils.NotificationAdapter;
 import com.icechen1.notable.library.utils.NotificationDataSource;
+import com.icechen1.notable.library.utils.NotificationItem;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class HistoryActivity extends AppCompatActivity {
 
@@ -162,8 +166,31 @@ public class HistoryActivity extends AppCompatActivity {
                         if (mDb == null) {
                             return;
                         }
+                        final List<NotificationItem> removed = new ArrayList<NotificationItem>();
+                        for (NotificationItem item : mDb.getAllItems()) {
+                            if (item != null && item.getDismissed()) {
+                                removed.add(item);
+                            }
+                        }
                         mDb.deleteDismissed();
                         refreshHistory();
+                        if (!removed.isEmpty()) {
+                            View root = findViewById(R.id.historyRoot);
+                            Snackbar.make(root, R.string.deleted_item, Snackbar.LENGTH_LONG)
+                                    .setAction(R.string.undo, new View.OnClickListener() {
+                                        @Override
+                                        public void onClick(View v) {
+                                            if (mDb == null) {
+                                                return;
+                                            }
+                                            for (NotificationItem item : removed) {
+                                                mDb.restoreItem(item);
+                                            }
+                                            refreshHistory();
+                                        }
+                                    })
+                                    .show();
+                        }
                     }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
@@ -222,36 +249,33 @@ public class HistoryActivity extends AppCompatActivity {
 
             @Override
             public void onSwiped(RecyclerView.ViewHolder viewHolder, int swipeDir) {
-                // Remove item
-                final boolean[] undone = {false};
-                if (viewHolder instanceof NotificationAdapter.ViewHolder){
-                    final Integer idValue = ((NotificationAdapter.ViewHolder) viewHolder).mId;
-                    if (idValue == null) {
-                        return;
-                    }
-                    final int id = idValue;
-                    Snackbar.make(viewHolder.itemView, getResources().getString(R.string.deleted_item), Snackbar.LENGTH_LONG)
-                        .setAction(getResources().getString(R.string.undo), new View.OnClickListener() {
+                if (!(viewHolder instanceof NotificationAdapter.ViewHolder)) {
+                    return;
+                }
+                final Integer idValue = ((NotificationAdapter.ViewHolder) viewHolder).mId;
+                if (idValue == null || mDb == null) {
+                    return;
+                }
+                final NotificationItem removed = mDb.getItem(idValue);
+                if (removed == null) {
+                    refreshHistory();
+                    return;
+                }
+                mDb.deleteItem(idValue);
+                refreshHistory();
+                View root = findViewById(R.id.historyRoot);
+                Snackbar.make(root, R.string.deleted_item, Snackbar.LENGTH_LONG)
+                        .setAction(R.string.undo, new View.OnClickListener() {
                             @Override
                             public void onClick(View v) {
-                                // undo
-                                undone[0] = true;
-                                mAdapter.notifyDataSetChanged();
-                            }
-                        })
-                        .setCallback(new Snackbar.Callback() {
-                            @Override
-                            public void onDismissed(Snackbar snackbar, int event) {
-                                if (!undone[0] && !isFinishing()
-                                        && (Build.VERSION.SDK_INT < 17 || !isDestroyed())) {
-                                    mDb.deleteItem(id);
-                                    refreshHistory();
+                                if (mDb == null) {
+                                    return;
                                 }
-                                super.onDismissed(snackbar, event);
+                                mDb.restoreItem(removed);
+                                refreshHistory();
                             }
                         })
                         .show();
-                }
             }
         };
 
