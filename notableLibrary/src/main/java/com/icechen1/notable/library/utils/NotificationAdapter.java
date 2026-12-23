@@ -58,6 +58,8 @@ public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.
         TypedValue storedValueInTheme = new TypedValue();
         if (themes.resolveAttribute(R.attr.selected, storedValueInTheme, true)) {
            mSelectedColor = storedValueInTheme.data;
+        } else {
+           mSelectedColor = Color.LTGRAY;
         }
     }
 
@@ -69,27 +71,26 @@ public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.
         final boolean dismissed = (cursor.getInt(6) == 1);
         final long alarm = cursor.getLong(5);
 
-        vh.mTitle.setText(cursor.getString(1));
-        vh.mSubTitle.setText(cursor.getString(2));
+        String title = cursor.isNull(1) ? "" : cursor.getString(1);
+        String longText = cursor.isNull(2) ? "" : cursor.getString(2);
+        vh.mTitle.setText(title);
+        vh.mSubTitle.setText(longText);
         vh.mDate.setText(String.valueOf(naturalTime(new Date(cursor.getLong(3)))));
         vh.mId = id;
         vh.mDismissed = dismissed;
-        String icon = cursor.getString(4);
+        String icon = cursor.isNull(4) ? null : cursor.getString(4);
 
-        switch (icon) {
-            case "checkmark_gray":
-                vh.mIcon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_checkmark_blue));
-                break;
-            case "checkmark_green":
-                vh.mIcon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_checkmark_green));
-                break;
-            case "checkmark_orange":
-                vh.mIcon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_checkmark_orange));
-                break;
-            case "checkmark_red":
-                vh.mIcon.setImageDrawable(mContext.getResources().getDrawable(R.drawable.ic_checkmark_red));
-                break;
+        int iconRes;
+        if (NotificationItem.CHECKMARK_GREEN.equals(icon)) {
+            iconRes = R.drawable.ic_checkmark_green;
+        } else if (NotificationItem.CHECKMARK_ORANGE.equals(icon)) {
+            iconRes = R.drawable.ic_checkmark_orange;
+        } else if (NotificationItem.CHECKMARK_RED.equals(icon)) {
+            iconRes = R.drawable.ic_checkmark_red;
+        } else {
+            iconRes = R.drawable.ic_checkmark_blue;
         }
+        vh.mIcon.setImageDrawable(mContext.getResources().getDrawable(iconRes));
 
         if(alarm > 0){
             vh.mAlarm.setText(String.valueOf(naturalTime(new Date(alarm))));

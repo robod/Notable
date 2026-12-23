@@ -38,6 +38,7 @@ public class NotificationDataSource {
 	}
 
 	public void close() {
+		database = null;
 		dbHelper.close();
 	}
 
@@ -46,10 +47,10 @@ public class NotificationDataSource {
 
 		//System.out.println("Building icon: " + icon);
 
-		values.put(SQLiteHelper.COLUMN_TITLE, title);
-		values.put(SQLiteHelper.COLUMN_LONGTEXT, longtext);
+		values.put(SQLiteHelper.COLUMN_TITLE, title == null ? "" : title);
+		values.put(SQLiteHelper.COLUMN_LONGTEXT, longtext == null ? "" : longtext);
 		values.put(SQLiteHelper.COLUMN_TIME, Calendar.getInstance().getTimeInMillis());
-		values.put(SQLiteHelper.COLUMN_ICON, icon);
+		values.put(SQLiteHelper.COLUMN_ICON, icon == null ? NotificationItem.CHECKMARK_GRAY : icon);
 		values.put(SQLiteHelper.COLUMN_REMINDER_TIME, reminder_Time);
 
 		long insertId = database.insert(SQLiteHelper.TABLE_NOTIFS, null,
@@ -88,11 +89,41 @@ public class NotificationDataSource {
 		args.put(SQLiteHelper.COLUMN_DISMISSED, dismissed ? 1 : 0);
 		database.update(SQLiteHelper.TABLE_NOTIFS, args, "_id=" + rowId, null);
 
-        //broadcast db change (only inside this app)
-        Intent intent = new Intent();
-        intent.setAction("com.icechen1.notable.DATABASE_CHANGED");
-        intent.setPackage(mContext.getPackageName());
-        mContext.sendBroadcast(intent);
+        notifyChanged();
+	}
+
+	private void notifyChanged() {
+		// broadcast db change (only inside this app)
+		Intent intent = new Intent();
+		intent.setAction("com.icechen1.notable.DATABASE_CHANGED");
+		intent.setPackage(mContext.getPackageName());
+		mContext.sendBroadcast(intent);
+	}
+
+	public int deleteDismissed() {
+		int deleted = database.delete(SQLiteHelper.TABLE_NOTIFS,
+				SQLiteHelper.COLUMN_DISMISSED + " = 1", null);
+		notifyChanged();
+		return deleted;
+	}
+
+	public int countDismissed() {
+		Cursor cursor = null;
+		try {
+			cursor = database.rawQuery("SELECT COUNT(*) FROM " + SQLiteHelper.TABLE_NOTIFS
+					+ " WHERE " + SQLiteHelper.COLUMN_DISMISSED + " = 1", null);
+			if (cursor != null && cursor.moveToFirst()) {
+				return cursor.getInt(0);
+			}
+			return 0;
+		} catch (Exception e) {
+			Log.e("NOTABLE", "Error counting dismissed notifications", e);
+			return 0;
+		} finally {
+			if (cursor != null) {
+				cursor.close();
+			}
+		}
 	}
 
 	public void deleteItem(NotificationItem notif) {
@@ -225,10 +256,11 @@ public class NotificationDataSource {
 		public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
 			Log.i(SQLiteHelper.class.getName(), "Upgrading database from version " +
 					oldVersion + " to " + newVersion);
-			// If you need to add a column
-			if (oldVersion < 6) {
+				// Add each missing column independently, so a very old database gets all of them
+			if (oldVersion < 6 && !hasColumn(db, TABLE_NOTIFS, COLUMN_REMINDER_TIME)) {
 				db.execSQL("ALTER TABLE "+ TABLE_NOTIFS +" ADD COLUMN "+COLUMN_REMINDER_TIME+" LONG DEFAULT 0");
-			} else if (oldVersion < 7) {
+			}
+			if (oldVersion < 7 && !hasColumn(db, TABLE_NOTIFS, COLUMN_DISMISSED)) {
 				db.execSQL("ALTER TABLE "+ TABLE_NOTIFS +" ADD COLUMN "+COLUMN_DISMISSED+" INTEGER DEFAULT 0");
 			}
               /*
@@ -241,6 +273,26 @@ public class NotificationDataSource {
 					db.execSQL("UPDATE " + TABLE_NOTIFS + " SET " + COLUMN_LONGTEXT +
 							" = '' WHERE " + COLUMN_LONGTEXT + " = 'Notable'");
 			} */
+		}
+
+		private boolean hasColumn(SQLiteDatabase db, String table, String column) {
+			Cursor cursor = null;
+			try {
+				cursor = db.rawQuery("PRAGMA table_info(" + table + ")", null);
+				if (cursor != null) {
+					int nameIndex = cursor.getColumnIndex("name");
+					while (cursor.moveToNext()) {
+						if (nameIndex != -1 && column.equals(cursor.getString(nameIndex))) {
+							return true;
+						}
+					}
+				}
+				return false;
+			} finally {
+				if (cursor != null) {
+					cursor.close();
+				}
+			}
 		}
 
 	}
