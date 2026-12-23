@@ -33,7 +33,10 @@ public class NotificationBuilder {
     public static final String NOTABLE = "Notable";
     public static final String CHANNEL_ID = "notable_notifications";
     public static final String GROUP_KEY = "notable";
+    public static final String UNDO_CHANNEL_ID = "notable_undo";
     private static final int SUMMARY_NOTIFICATION_ID = 1000000;
+    private static final int UNDO_NOTIFICATION_ID = 2000000;
+    private static final long UNDO_TIMEOUT_MS = 10000;
     private static final int SUMMARY_MAX_LINES = 5;
     Context cxt;
 
@@ -54,6 +57,21 @@ public class NotificationBuilder {
                         context.getString(R.string.app_name), NotificationManager.IMPORTANCE_HIGH);
                 channel.enableVibration(true);
                 channel.enableLights(true);
+                nm.createNotificationChannel(channel);
+            }
+        }
+    }
+
+    public static void ensureUndoChannel(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm =
+                    (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(UNDO_CHANNEL_ID) == null) {
+                NotificationChannel channel = new NotificationChannel(UNDO_CHANNEL_ID,
+                        context.getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW);
+                channel.enableVibration(false);
+                channel.enableLights(false);
+                channel.setSound(null, null);
                 nm.createNotificationChannel(channel);
             }
         }
@@ -135,6 +153,47 @@ public class NotificationBuilder {
 
         notificationManager.notify(-1, noti);
         return false;
+    }
+
+    /**
+     * Shows a short notification with an Undo action after a reminder is swiped away.
+     */
+    @SuppressLint({"NewApi", "MissingPermission"})
+    public boolean buildUndoNotif(NotificationItem item) {
+        if (item == null || !canPostNotifications(cxt)) {
+            return false;
+        }
+        ensureUndoChannel(cxt);
+
+        Intent undo = new Intent(cxt, NotificationActionReceiver.class);
+        undo.setAction(NotificationActionReceiver.ACTION_UNDO);
+        undo.putExtra("id", item.getID());
+        undo.putExtra("title", item.getTitle());
+        undo.putExtra("longtext", item.getLongText());
+        undo.putExtra("icon", item.getIcon());
+        undo.putExtra("time", item.getTime());
+        undo.putExtra("reminder_time", item.getReminderTime());
+        PendingIntent undoIntent = PendingIntent.getBroadcast(cxt, UNDO_NOTIFICATION_ID, undo,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        String title = item.getTitle() == null ? "" : item.getTitle();
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(cxt, UNDO_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_status_icon)
+                .setContentTitle(cxt.getString(R.string.undo_dismissed))
+                .setContentText(title)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setVisibility(NotificationCompat.VISIBILITY_SECRET)
+                .setAutoCancel(true)
+                .addAction(R.drawable.ic_action_ic_done, cxt.getString(R.string.undo), undoIntent);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            builder.setTimeoutAfter(UNDO_TIMEOUT_MS);
+        }
+        NotificationManagerCompat.from(cxt).notify(UNDO_NOTIFICATION_ID, builder.build());
+        return true;
+    }
+
+    public void cancelUndoNotif() {
+        NotificationManagerCompat.from(cxt).cancel(UNDO_NOTIFICATION_ID);
     }
 
     /**
