@@ -1,77 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-	<string name="app_name">Notable</string>
- 
-	<string name="menu_settings">Ajustes</string>
-                                                             
+    <string name="app_name">Notable</string>
+    <string name="menu_settings">Ajustes</string>
+    <string name="hint2">Añadir un nuevo aviso...</string>
+    <string name="more_apps">Más apps</string>
+    <string name="general">General</string>
+    <string name="create_shortcut">Crear acceso directo en la barra de notificaciones</string>
+    <string name="toggle_shortcut">Activar acceso directo</string>
+    <string name="swiping_allow">Activar barrido</string>
+    <string name="swiping_desc">Desliza una notificación para marcarla como hecha</string>
+    <string name="donate">Actualizar a Plus</string>
+    <string name="show_detail">Mostrar pantalla de detalles</string>
+    <string name="display_confirm">Mostrar la pantalla de detalles al pulsar una notificación.</string>
+    <string name="long_click_title">Seguir abierto al mantener pulsado</string>
+    <string name="long_click_desc">Mantén pulsado el botón de guardar para guardar el aviso y dejar la ventana abierta para el siguiente.</string>
+    <string name="on_lock_screen_title">Mostrar en la pantalla de bloqueo</string>
+    <string name="on_lock_screen_desc">Mostrar los avisos en la pantalla de bloqueo.</string>
 
-	<string name="hint2">Añadir un nuevo aviso...</string>
-                                            
-                                         
-	<string name="more_apps">Mas apps</string>
-                                                      
-  
-	<string name="general">General</string>
-
- 
-	<string name="create_shortcut">Crear acceso directo en la barra de notificaciones</string>
-                                                            
- 
-	<string name="toggle_shortcut">Activar acceso directo</string>
-                                                            
- 
-	<string name="swiping_allow">Activar barrido</string>
-                                                         
- 
-	<string name="swiping_desc">Un barrido marca una notificacion como ya realizada</string>
-                                                         
-
-	<string name="donate">Donar</string>
-                                            
-
-	<string name="show_detail">Mostrar detalles</string>
-                                                       
-
-	<string name="display_confirm">Mostrar detalles al pulsar una notificacion.</string>
-                                                        
- 
     <string name="extension_title">Notable</string>
     <string name="extension_description">Muestra tus avisos vigentes.</string>
-                                                                 
- 
     <string name="settings">Ajustes</string>
-                                             
- 
-    <string name="add">Añadir</string> 
-                                      
-
-    <string name="edit">Editar</string> 
-                                       
- 
+    <string name="add">Añadir</string>
+    <string name="edit">Editar</string>
     <string name="done">Hecho</string>
-                                         
- 
-    <string name="onclick_text">Pulsar notificacion</string> 
-                                                   
- 
-    <string name="onclick_description">Que hacer al pulsar una notificacion</string> 
-                                                            
-    <string name="choose">Elige una opcion</string> 
-                                            
- 
+    <string name="onclick_text">Acción al pulsar la notificación</string>
+    <string name="onclick_description">Qué hacer al pulsar una notificación.</string>
+    <string name="choose">Elige una opción</string>
     <string name="add_long">Añadir un aviso</string>
- 
-    <string name="dismiss_reminder">Rechazar aviso</string> 
-                                                           
- 
-    <string name="hide_expandable_options">Mostrar botones expansibles</string> 
-                                                                     
- 
-    <string name="hide_expadable_description">(Android 4.1+) Mostrar acciones cuando se expande una notificacion</string>
-                                                                                               
- 
+    <string name="quickadd_channel_name">Añadir rápido</string>
+    <string name="restore">Restaurar</string>
+    <string name="dismiss_reminder">Rechazar aviso</string>
+    <string name="hide_expandable_options">Mostrar botones desplegables</string>
+    <string name="hide_expadable_description">(Android 4.1+) Mostrar acciones cuando se despliega una notificación</string>
+    <string name="low_prio">Prioridad baja</string>
+    <string name="low_prio_info">(Android 4.1+) Mostrar los avisos al final de la pantalla de notificaciones.</string>
+
+    <string name="priority">Prioridad</string>
+    <string name="priority_info">(Android 4.1+)\n NORMAL: los avisos aparecen arriba del todo en la pantalla de notificaciones.\n BAJA: los avisos de Notable se muestran debajo de las notificaciones normales.\n MÍNIMA: los avisos se muestran al final de la pantalla de notificaciones y se ocultan los iconos de la barra de estado.</string>
+
+    <string name="DarkTheme">Tema oscuro</string>
+    <string name="donate_only">Solo en Notable Plus</string>
+    <string-array name="priority_choice">
+        <item>Prioridad normal</item>
+        <item>Prioridad baja</item>
+        <item>Prioridad mínima (oculta las flechas en la barra de estado)</item>
+    </string-array>
+    <string-array name="priority_values"> <!-- Do not translate! -->
+        <item>normal</item>
+        <item>low</item>
+        <item>min</item>
+    </string-array>
+    <string name="theme">Tema</string>
+    <string name="no_alarm">Sin alarma</string>
+    <string name="date">Fecha</string>
+    <string name="time">Hora</string>
+    <string name="alarm">ALARMA</string>
+    <string name="ringtone_info">Sonido del aviso</string>
+    <string name="title_activity_history">Historial</string>
+    <string name="action_settings">Ajustes</string>
+    <string name="section_format">Hola desde la sección: %1$d</string>
+    <string name="menu_history">Historial</string>
+    <string name="not_set">Sin definir</string>
+    <string name="no_history">Aún no has creado ningún aviso.</string>
     <string name="deleted_item">Eliminado</string>
     <string name="undo">Deshacer</string>
     <string name="undo_dismissed">Aviso marcado como hecho</string>
+    <string name="enable_history">Activar historial</string>
+    <string name="enable_history_summary">Guardar los avisos descartados en el historial</string>
+    <string name="clear_history">Borrar historial</string>
+    <string name="clear_history_confirm">¿Borrar todos los avisos descartados del historial?</string>
+    <plurals name="notification_count">
+        <item quantity="one">%d aviso</item>
+        <item quantity="other">%d avisos</item>
+    </plurals>
+    <string name="notification_permission_title">Las notificaciones están desactivadas</string>
+    <string name="notification_permission_message">Notable necesita permiso para mostrar tus avisos. Tus avisos están guardados, pero no se mostrarán hasta que actives las notificaciones en los ajustes.</string>
+    <string name="notification_permission_settings">Abrir ajustes</string>
+    <string name="notification_permission_later">Más tarde</string>
 </resources>
