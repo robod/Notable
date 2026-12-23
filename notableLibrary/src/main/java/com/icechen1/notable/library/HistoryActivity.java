@@ -2,19 +2,25 @@ package com.icechen1.notable.library;
 
 import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.database.Cursor;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
-import android.support.design.widget.FloatingActionButton;
 import android.support.design.widget.Snackbar;
+import android.annotation.SuppressLint;
+import android.support.v4.view.OnApplyWindowInsetsListener;
+import android.support.v4.view.ViewCompat;
+import android.support.v4.view.WindowInsetsCompat;
+import android.support.v7.app.AlertDialog;
 import android.support.v7.app.AppCompatActivity;
 import android.support.v7.widget.LinearLayoutManager;
 import android.support.v7.widget.RecyclerView;
 import android.support.v7.widget.Toolbar;
 import android.support.v7.widget.helper.ItemTouchHelper;
+import android.view.MenuItem;
 import android.view.View;
 
 import com.icechen1.notable.library.utils.NotificationAdapter;
@@ -25,11 +31,13 @@ public class HistoryActivity extends AppCompatActivity {
     private RecyclerView mRecyclerView;
     private NotificationAdapter mAdapter;
     private NotificationDataSource mDb;
+    private View mEmptyView;
+    private MenuItem mClearHistoryItem;
 
     private BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
-            mAdapter.refreshCursor(mDb.query());
+            refreshHistory();
         }
     };
 
@@ -49,21 +57,33 @@ public class HistoryActivity extends AppCompatActivity {
 
         Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
+        toolbar.inflateMenu(R.menu.menu_history);
+        mClearHistoryItem = toolbar.getMenu().findItem(R.id.menu_clear_history);
+        toolbar.setOnMenuItemClickListener(new Toolbar.OnMenuItemClickListener() {
+            @Override
+            public boolean onMenuItemClick(MenuItem item) {
+                if (item.getItemId() == R.id.menu_clear_history) {
+                    confirmClearHistory();
+                    return true;
+                }
+                return false;
+            }
+        });
 
         mRecyclerView = (RecyclerView) findViewById(R.id.recyclerView);
         mRecyclerView.setHasFixedSize(true);
 
         RecyclerView.LayoutManager mLayoutManager = setRecyclerViewLayoutManager(mRecyclerView);
 
+        mEmptyView = findViewById(R.id.emptyView);
+
         mDb = new NotificationDataSource(this);
         mDb.open();
         Cursor c = mDb.query();
-        if(c.getCount() > 0){
-            //hide placeholder
-            findViewById(R.id.emptyView).setVisibility(View.GONE);
-        }
         mAdapter = new NotificationAdapter(this, c);
         mRecyclerView.setAdapter(mAdapter);
+        updateEmptyView(c);
+        updateClearHistoryMenu();
 
         //scroll to saved position
         int count = mLayoutManager.getChildCount();
@@ -71,17 +91,95 @@ public class HistoryActivity extends AppCompatActivity {
             mLayoutManager.scrollToPosition(mScrollPosition);
         }
 
-        FloatingActionButton fab = (FloatingActionButton) findViewById(R.id.fab);
-        fab.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View view) {
-                Snackbar.make(view, "Replace with your own action", Snackbar.LENGTH_LONG)
-                        .setAction("Action", null).show();
-            }
-        });
-        getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        setUpSwipeToDismiss();
+        applyEdgeToEdgeInsets();
+
+        if (getSupportActionBar() != null) {
+            getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        }
     }
 
+    private void applyEdgeToEdgeInsets() {
+        if (Build.VERSION.SDK_INT < 35) {
+            return;
+        }
+        final View root = findViewById(R.id.historyRoot);
+        final View appBar = findViewById(R.id.appBar);
+        if (root == null) {
+            return;
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(root, new OnApplyWindowInsetsListener() {
+            @Override
+            public WindowInsetsCompat onApplyWindowInsets(View v, WindowInsetsCompat insets) {
+                v.setPadding(
+                        insets.getSystemWindowInsetLeft(),
+                        0,
+                        insets.getSystemWindowInsetRight(),
+                        insets.getSystemWindowInsetBottom());
+                if (appBar != null) {
+                    appBar.setPadding(appBar.getPaddingLeft(),
+                            insets.getSystemWindowInsetTop(),
+                            appBar.getPaddingRight(),
+                            appBar.getPaddingBottom());
+                }
+                return insets;
+            }
+        });
+        ViewCompat.requestApplyInsets(root);
+    }
+
+    private void refreshHistory() {
+        if (mDb == null || mAdapter == null) {
+            return;
+        }
+        Cursor c = mDb.query();
+        mAdapter.refreshCursor(c);
+        updateEmptyView(c);
+        updateClearHistoryMenu();
+    }
+
+    private void updateEmptyView(Cursor c) {
+        if (mEmptyView == null) {
+            return;
+        }
+        int count = c == null ? 0 : c.getCount();
+        mEmptyView.setVisibility(count > 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private void updateClearHistoryMenu() {
+        if (mClearHistoryItem == null || mDb == null) {
+            return;
+        }
+        mClearHistoryItem.setVisible(mDb.countDismissed() > 0);
+    }
+
+    private void confirmClearHistory() {
+        new AlertDialog.Builder(this)
+                .setMessage(R.string.clear_history_confirm)
+                .setPositiveButton(android.R.string.ok, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (mDb == null) {
+                            return;
+                        }
+                        mDb.deleteDismissed();
+                        refreshHistory();
+                    }
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(MenuItem item) {
+        if (item.getItemId() == android.R.id.home) {
+            finish();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     public void onResume(){
         super.onResume();
         IntentFilter filter = new IntentFilter();
@@ -91,7 +189,6 @@ public class HistoryActivity extends AppCompatActivity {
         } else {
             registerReceiver(receiver, filter);
         }
-        setUpSwipeToDismiss();
     }
 
     public void onStop(){
@@ -128,7 +225,11 @@ public class HistoryActivity extends AppCompatActivity {
                 // Remove item
                 final boolean[] undone = {false};
                 if (viewHolder instanceof NotificationAdapter.ViewHolder){
-                    final int id = ((NotificationAdapter.ViewHolder) viewHolder).mId;
+                    final Integer idValue = ((NotificationAdapter.ViewHolder) viewHolder).mId;
+                    if (idValue == null) {
+                        return;
+                    }
+                    final int id = idValue;
                     Snackbar.make(viewHolder.itemView, getResources().getString(R.string.deleted_item), Snackbar.LENGTH_LONG)
                         .setAction(getResources().getString(R.string.undo), new View.OnClickListener() {
                             @Override
@@ -144,7 +245,7 @@ public class HistoryActivity extends AppCompatActivity {
                                 if (!undone[0] && !isFinishing()
                                         && (Build.VERSION.SDK_INT < 17 || !isDestroyed())) {
                                     mDb.deleteItem(id);
-                                    mAdapter.refreshCursor(mDb.query());
+                                    refreshHistory();
                                 }
                                 super.onDismissed(snackbar, event);
                             }

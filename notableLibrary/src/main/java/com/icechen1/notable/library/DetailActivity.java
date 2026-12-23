@@ -35,10 +35,17 @@ public class DetailActivity extends FragmentActivity {
 	@Override
 	public void onResume(){
 		super.onResume();
+		if (mToolbar == null) {
+			return;
+		}
+		MenuItem historyItem = mToolbar.getMenu().findItem(R.id.menu_history);
+		if (historyItem == null) {
+			return;
+		}
 		if(!PreferenceManager.getDefaultSharedPreferences(this).getBoolean("enable_history", true)){
-			mToolbar.getMenu().findItem(R.id.menu_history).setVisible(false);
+			historyItem.setVisible(false);
 		} else {
-            mToolbar.getMenu().findItem(R.id.menu_history).setVisible(true);
+            historyItem.setVisible(true);
         }
 	}
 
@@ -122,9 +129,9 @@ public class DetailActivity extends FragmentActivity {
 		}
 		//Log.i(TAG, item.getLongText());
     	String newLine = System.getProperty("line.separator");
-       	String text = item.getTitle();
+       	String text = item.getTitle() == null ? "" : item.getTitle();
        	String text_long = null;
-       	if (!item.getLongText().equals("Notable")){
+       	if (item.getLongText() != null && !item.getLongText().equals("Notable") && !item.getLongText().equals("")){
        		text_long = item.getLongText();
        	}
        	String final_text;
@@ -154,6 +161,10 @@ public class DetailActivity extends FragmentActivity {
     }
     
     public void editBtn(View v){
+        if (item == null) {
+            finish();
+            return;
+        }
 		Intent j = new Intent(this, com.icechen1.notable.library.MainActivity_.class);
 		
         Bundle jBundle = new Bundle();
@@ -164,13 +175,9 @@ public class DetailActivity extends FragmentActivity {
     }
     
     public void doneBtn(View v){
-		Intent i = new Intent(this, com.icechen1.notable.library.NotificationService_.class);
-        Bundle mBundle = new Bundle();
-        mBundle.putString("action", "dismiss");
-        mBundle.putInt("id", item.getID());
-        i.putExtras(mBundle);
-        
-        startService(i);
+        if (item != null) {
+            NotificationService.dismissAsync(this, item.getID());
+        }
     	finish();
     }
 }

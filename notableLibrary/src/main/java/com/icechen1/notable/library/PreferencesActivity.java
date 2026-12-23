@@ -2,13 +2,14 @@ package com.icechen1.notable.library;
 
 import android.app.NotificationManager;
 import android.content.Context;
-import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.CheckBoxPreference;
 import android.preference.ListPreference;
 import android.preference.PreferenceManager;
 import android.view.MenuItem;
+
+import com.icechen1.notable.library.utils.InsetsHelper;
 
  public class PreferencesActivity extends com.lb.material_preferences_library.PreferenceActivity {
 
@@ -38,11 +39,16 @@ import android.view.MenuItem;
     	if (Build.VERSION.SDK_INT < 16) {
         	//Disable options that aren't for the API level
         	CheckBoxPreference expandPref = (CheckBoxPreference) findPreference("expand_buttons");
-        	expandPref.setEnabled(false);
-        	expandPref.setChecked(false);
-        	prioPref.setEnabled(false);
+        	if (expandPref != null) {
+        		expandPref.setEnabled(false);
+        		expandPref.setChecked(false);
+        	}
+        	if (prioPref != null) {
+        		prioPref.setEnabled(false);
+        	}
         }
-        
+
+        InsetsHelper.applyPadding(findViewById(android.R.id.content));
     }
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
@@ -63,13 +69,11 @@ import android.view.MenuItem;
     	super.onPause();
     	
     	NotificationManager notificationManager = (NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE);
-    	notificationManager.cancelAll();
+    	if (notificationManager != null) {
+    		notificationManager.cancelAll();
+    	}
 
-        Intent Intent = new Intent(this, com.icechen1.notable.library.NotificationService_.class);
-        Bundle mBundle = new Bundle();
-        mBundle.putString("action", "boot");
-        Intent.putExtras(mBundle);
-        startService(Intent);
+        NotificationService.restoreAsync(this);
     }
 
     
