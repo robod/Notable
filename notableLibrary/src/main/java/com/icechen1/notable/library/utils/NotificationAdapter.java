@@ -11,8 +11,6 @@ import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Filter;
-import android.widget.Filterable;
 import android.widget.ImageView;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
@@ -23,9 +21,18 @@ import java.util.Date;
 
 import static humanize.Humanize.naturalTime;
 
-public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.ViewHolder, Cursor> implements Filterable {
+public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.ViewHolder, Cursor> {
     private Context mContext;
     private int mSelectedColor;
+    private RestoreListener mRestoreListener;
+
+    public interface RestoreListener {
+        void onRestore(int id);
+    }
+
+    public void setRestoreListener(RestoreListener listener) {
+        mRestoreListener = listener;
+    }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
 
@@ -33,6 +40,7 @@ public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.
         public final TextView mSubTitle;
         public final TextView mAlarm;
         private final TextView mDate;
+        private final TextView mRestore;
         private final RelativeLayout mLayout;
         private final ImageView mIcon;
 
@@ -48,6 +56,7 @@ public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.
             mSubTitle = (TextView) itemView.findViewById(R.id.subtitle);
             mAlarm = (TextView) itemView.findViewById(R.id.alarm);
             mDate = (TextView) itemView.findViewById(R.id.date);
+            mRestore = (TextView) itemView.findViewById(R.id.restore);
         }
     }
 
@@ -102,15 +111,21 @@ public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.
 
         if(dismissed){
             vh.mLayout.setBackgroundColor(mSelectedColor);
-            vh.mLayout.setOnClickListener(new View.OnClickListener() {
+            vh.mLayout.setOnClickListener(null);
+            vh.mRestore.setVisibility(View.VISIBLE);
+            vh.mRestore.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
-
+                    if (mRestoreListener != null) {
+                        mRestoreListener.onRestore(id);
+                    }
                 }
             });
         }
         else
         {
+            vh.mRestore.setVisibility(View.GONE);
+            vh.mRestore.setOnClickListener(null);
             vh.mLayout.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -143,33 +158,6 @@ public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.
 
     public void refreshCursor(Cursor c) {
         changeCursor(c);
-    }
-
-
-    @Override
-    public Filter getFilter() {
-        return new CursorFilter();
-    }
-
-    class CursorFilter extends Filter {
-
-        @Override
-        protected FilterResults performFiltering(CharSequence constraint) {
-            //Here you have to implement filtering way
-            final FilterResults results = new FilterResults();
-
-            Cursor cursor = null; //TODO to implement
-            //logic to filtering
-            results.count = cursor.getCount();
-            results.values = cursor;
-            return results;
-        }
-
-        @Override
-        protected void publishResults(CharSequence constraint, FilterResults results) {
-            // here you can use result - (f.e. set in in adapter list)
-            NotificationAdapter.this.swapCursor((Cursor) results.values);
-        }
     }
 
 }

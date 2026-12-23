@@ -25,30 +25,30 @@ public class DeskClockExtension extends DashClockExtension{
 		datasource.open();
 		List<NotificationItem> notif = datasource.getAllItems();
 		datasource.close();
-		String longBody;
 		StringBuilder sb = new StringBuilder();
-		for (NotificationItem i: notif){
-			if(i.getDismissed())
-				continue; //do not recreate dismissed ones
-
-			sb.append(i.getTitle() + "\n");
+		int count = 0;
+		for (NotificationItem i : notif) {
+			if (i == null || i.getDismissed()) {
+				continue; // do not show dismissed reminders
+			}
+			if (count > 0) {
+				sb.append("\n");
+			}
+			sb.append(i.getTitle() == null ? "" : i.getTitle());
+			count++;
 		}
-		longBody = sb.toString();
 
-		boolean visibility = true;
-
-		if(notif.size() == 0){
-			visibility = false;
-		}
+		boolean visibility = count > 0;
+		String countText = getResources().getQuantityString(R.plurals.notification_count, count, count);
 
 		// Publish the extension data update.
 
 		publishUpdate(new ExtensionData()
 				.visible(visibility)
 				.icon(R.drawable.ic_checkmark_gray)
-				.status(""+notif.size())
-				.expandedTitle(notif.size() + " Reminders")
-				.expandedBody(longBody)
+				.status(String.valueOf(count))
+				.expandedTitle(countText)
+				.expandedBody(sb.toString())
 				.clickIntent(new Intent(this, com.icechen1.notable.library.MainActivity_.class)));
 	}
 
