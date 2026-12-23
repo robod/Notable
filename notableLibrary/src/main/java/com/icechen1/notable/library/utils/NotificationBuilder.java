@@ -140,8 +140,14 @@ public class NotificationBuilder {
                     cxt.getResources().getString(R.string.settings), jIntent);
         }
 
+        // Android 14+ lets users swipe away ongoing notifications, so post it again when dismissed
+        Intent refresh = new Intent(cxt, NotificationActionReceiver.class);
+        refresh.setAction(NotificationActionReceiver.ACTION_REFRESH_QUICKADD);
+        PendingIntent refreshIntent = PendingIntent.getBroadcast(cxt, 0, refresh,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
         Notification noti = notiBuilder.build();
-        noti.deleteIntent = pIntent;
+        noti.deleteIntent = refreshIntent;
 
         NotificationManagerCompat notificationManager = NotificationManagerCompat.from(cxt);
 

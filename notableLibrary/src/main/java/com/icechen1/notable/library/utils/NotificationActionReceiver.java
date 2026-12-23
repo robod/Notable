@@ -15,6 +15,7 @@ public class NotificationActionReceiver extends BroadcastReceiver {
     public static final String ACTION_DISMISS = "com.icechen1.notable.action.DISMISS";
     public static final String ACTION_ALARM = "com.icechen1.notable.action.ALARM";
     public static final String ACTION_UNDO = "com.icechen1.notable.action.UNDO";
+    public static final String ACTION_REFRESH_QUICKADD = "com.icechen1.notable.action.REFRESH_QUICKADD";
 
     @Override
     public void onReceive(final Context context, Intent intent) {
@@ -37,6 +38,8 @@ public class NotificationActionReceiver extends BroadcastReceiver {
                         NotificationService.createAlarmNotificationSync(appContext, id);
                     } else if (ACTION_UNDO.equals(action)) {
                         NotificationService.undoDismissSync(appContext, undoItem);
+                    } else if (ACTION_REFRESH_QUICKADD.equals(action)) {
+                        NotificationService.refreshQuickAdd(appContext);
                     }
                 } catch (Throwable t) {
                     Log.e("NOTABLE", "Error handling notification action", t);
