@@ -16,9 +16,9 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
-import android.support.v4.app.NotificationCompat;
-import android.support.v4.app.NotificationManagerCompat;
-import android.support.v4.app.RemoteInput;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.app.RemoteInput;
 import android.text.format.DateFormat;
 import android.util.Log;
 
@@ -76,6 +76,7 @@ public class NotificationBuilder {
         return new NotificationBuilder(cxt);
     }
 
+    @SuppressLint("MissingPermission")
     public boolean buildShortCutNotif() {
         if (!canPostNotifications(cxt)) {
             return false;
@@ -141,7 +142,7 @@ public class NotificationBuilder {
      * @param item object
      * @return true if successful
      */
-    @SuppressLint("NewApi")
+    @SuppressLint({"NewApi", "MissingPermission"})
     public boolean buildNotif(NotificationItem item, boolean isAlarm) {
         if (item == null || !canPostNotifications(cxt)) {
             return false;
@@ -248,7 +249,7 @@ public class NotificationBuilder {
                 .setPriority(Notification.PRIORITY_HIGH)
                 .setWhen(item.getTime())
                 .setDeleteIntent(spIntent)
-                .setVisibility(prefs.getBoolean("show_on_lock_screen", false) ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_SECRET)
+                .setVisibility(prefs.getBoolean("show_on_lock_screen", false) ? NotificationCompat.VISIBILITY_PRIVATE : NotificationCompat.VISIBILITY_SECRET)
                 .setLargeIcon(icon);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             builder.setGroup(GROUP_KEY);
@@ -318,6 +319,7 @@ public class NotificationBuilder {
      * Shows one group summary notification with the active reminders, or removes it
      * when there are none left.
      */
+    @SuppressLint("MissingPermission")
     public static void updateSummary(Context context) {
         if (!canPostNotifications(context)) {
             return;
