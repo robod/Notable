@@ -33,44 +33,47 @@ public final class NotificationService {
     private NotificationService() {
     }
 
-    public static void addAsync(Context context, final Bundle action) {
+    private interface AsyncTask {
+        void run(Context context);
+    }
+
+    private static void runAsync(Context context, final String errorMessage, final AsyncTask task) {
         final Context appContext = context.getApplicationContext();
         EXECUTOR.execute(new Runnable() {
             @Override
             public void run() {
                 try {
-                    addSync(appContext, action);
+                    task.run(appContext);
                 } catch (Throwable t) {
-                    Log.e(TAG, "Error adding notification", t);
+                    Log.e(TAG, errorMessage, t);
                 }
+            }
+        });
+    }
+
+    public static void addAsync(Context context, final Bundle action) {
+        runAsync(context, "Error adding notification", new AsyncTask() {
+            @Override
+            public void run(Context appContext) {
+                addSync(appContext, action);
             }
         });
     }
 
     public static void dismissAsync(Context context, final int id) {
-        final Context appContext = context.getApplicationContext();
-        EXECUTOR.execute(new Runnable() {
+        runAsync(context, "Error dismissing notification", new AsyncTask() {
             @Override
-            public void run() {
-                try {
-                    dismissSync(appContext, id);
-                } catch (Throwable t) {
-                    Log.e(TAG, "Error dismissing notification", t);
-                }
+            public void run(Context appContext) {
+                dismissSync(appContext, id);
             }
         });
     }
 
     public static void restoreItemAsync(Context context, final NotificationItem item) {
-        final Context appContext = context.getApplicationContext();
-        EXECUTOR.execute(new Runnable() {
+        runAsync(context, "Error restoring notification", new AsyncTask() {
             @Override
-            public void run() {
-                try {
-                    restoreItem(appContext, item);
-                } catch (Throwable t) {
-                    Log.e(TAG, "Error restoring notification", t);
-                }
+            public void run(Context appContext) {
+                restoreItem(appContext, item);
             }
         });
     }
@@ -108,29 +111,19 @@ public final class NotificationService {
     }
 
     public static void restoreAsync(Context context) {
-        final Context appContext = context.getApplicationContext();
-        EXECUTOR.execute(new Runnable() {
+        runAsync(context, "Error restoring notifications", new AsyncTask() {
             @Override
-            public void run() {
-                try {
-                    restoreNotifications(appContext);
-                } catch (Throwable t) {
-                    Log.e(TAG, "Error restoring notifications", t);
-                }
+            public void run(Context appContext) {
+                restoreNotifications(appContext);
             }
         });
     }
 
     public static void refreshQuickAddAsync(Context context) {
-        final Context appContext = context.getApplicationContext();
-        EXECUTOR.execute(new Runnable() {
+        runAsync(context, "Error updating quick add notification", new AsyncTask() {
             @Override
-            public void run() {
-                try {
-                    refreshQuickAdd(appContext);
-                } catch (Throwable t) {
-                    Log.e(TAG, "Error updating quick add notification", t);
-                }
+            public void run(Context appContext) {
+                refreshQuickAdd(appContext);
             }
         });
     }
