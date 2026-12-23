@@ -2,21 +2,21 @@ package com.icechen1.notable.library;
 
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.os.Build;
 import androidx.fragment.app.FragmentActivity;
 import androidx.appcompat.widget.Toolbar;
-import com.google.android.material.snackbar.Snackbar;
 import android.text.format.DateFormat;
 import android.text.util.Linkify;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
 
+import com.icechen1.notable.library.utils.MenuHandler;
 import com.icechen1.notable.library.utils.NotificationDataSource;
 import com.icechen1.notable.library.utils.NotificationItem;
+import com.icechen1.notable.library.utils.UndoSnackbar;
 
 import org.androidannotations.annotations.EActivity;
 import org.androidannotations.annotations.ViewById;
@@ -53,26 +53,10 @@ public class DetailActivity extends FragmentActivity {
 
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
-	    int itemId = item.getItemId();
-		if (itemId == R.id.menu_settings) {
-			// launch prefs
-            Intent gopref = new Intent(this, PreferencesActivity.class);
-			gopref.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-			//startActivity(gopref);
-			//Intent intent = getIntent();
-			//finish();
-			startActivity(gopref);
+		if (MenuHandler.handle(this, item)) {
 			return true;
-		} else if (itemId == R.id.more_apps) {
-			startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/developer?id=Yu+Chen+Hou")));
-			return true;
-		} else if (itemId == R.id.menu_history) {
-			Intent gohist = new Intent(this, HistoryActivity.class);
-			startActivity(gohist);
-			return true;
-		} else {
-			return super.onOptionsItemSelected(item);
 		}
+		return super.onOptionsItemSelected(item);
 	}
 	
 	@Override
@@ -189,27 +173,23 @@ public class DetailActivity extends FragmentActivity {
         donePending = true;
         final NotificationItem doneItem = item;
         NotificationService.dismissAsync(this, doneItem.getID());
-        final boolean[] undone = {false};
         View root = findViewById(android.R.id.content);
-        Snackbar.make(root, R.string.deleted_item, Snackbar.LENGTH_LONG)
-                .setAction(R.string.undo, new View.OnClickListener() {
+        UndoSnackbar.show(root,
+                new Runnable() {
                     @Override
-                    public void onClick(View view) {
-                        undone[0] = true;
+                    public void run() {
                         donePending = false;
                         NotificationService.restoreItemAsync(DetailActivity.this, doneItem);
                     }
-                })
-                .setCallback(new Snackbar.Callback() {
+                },
+                new Runnable() {
                     @Override
-                    public void onDismissed(Snackbar snackbar, int event) {
-                        if (!undone[0] && !isFinishing()
+                    public void run() {
+                        if (!isFinishing()
                                 && (Build.VERSION.SDK_INT < 17 || !isDestroyed())) {
                             finish();
                         }
-                        super.onDismissed(snackbar, event);
                     }
-                })
-                .show();
+                });
     }
 }

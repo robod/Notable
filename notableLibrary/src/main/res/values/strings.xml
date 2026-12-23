@@ -27,6 +27,8 @@
     <string name="onclick_description">What to do when a notification is clicked.</string>
     <string name="choose">Choose an option</string>
     <string name="add_long">Add a reminder</string>
+    <string name="quickadd_channel_name">Quick add</string>
+    <string name="restore">Restore</string>
     <string name="dismiss_reminder">Dismiss reminder</string>
     <string name="hide_expandable_options">Show expandable buttons</string>
     <string name="hide_expadable_description">(Android 4.1+) Show actions when a notification is expanded</string>
