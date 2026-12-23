@@ -1,6 +1,7 @@
 
 package com.icechen1.notable.library;
 
+import android.Manifest;
 import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -9,6 +10,7 @@ import android.content.pm.ResolveInfo;
 import android.content.res.TypedArray;
 import android.graphics.Color;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
 import android.speech.RecognizerIntent;
@@ -76,6 +78,7 @@ public class MainActivity
 	 */
 	static String TAG = "NOTABLE";
 	private static final int VOICE_RECOGNITION_REQUEST_CODE = 1234;
+	private static final int NOTIFICATION_PERMISSION_REQUEST_CODE = 1235;
 
 	NotificationManager notificationManager;
 	private String icon;
@@ -190,6 +193,13 @@ public class MainActivity
             });
 
 		super.onCreate(savedInstanceState);
+
+		// Android 13+ needs runtime permission to show notifications
+		if (Build.VERSION.SDK_INT >= 33
+				&& checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+			requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
+					NOTIFICATION_PERMISSION_REQUEST_CODE);
+		}
 	}
 
 	private void autoSaveNote(String sharedText) {
@@ -206,9 +216,16 @@ public class MainActivity
     private void updateFields() {
 		//
 		NotificationDataSource datasource = new NotificationDataSource(this);
-		datasource.open();
-		NotificationItem item = datasource.getItem(savedId);
-		datasource.close();
+		NotificationItem item;
+		try {
+			datasource.open();
+			item = datasource.getItem(savedId);
+		} finally {
+			datasource.close();
+		}
+		if (item == null) {
+			return;
+		}
 		//Log.i(TAG, item.getLongText());
     	final EditText editText = (EditText) findViewById(R.id.entryText);
     	String newLine = System.getProperty("line.separator");

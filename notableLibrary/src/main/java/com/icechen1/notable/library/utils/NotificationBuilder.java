@@ -1,11 +1,15 @@
 	package com.icechen1.notable.library.utils;
 
+	import android.Manifest;
 	import android.annotation.SuppressLint;
 	import android.app.Notification;
+	import android.app.NotificationChannel;
+	import android.app.NotificationManager;
 	import android.app.PendingIntent;
 	import android.content.Context;
 	import android.content.Intent;
 	import android.content.SharedPreferences;
+	import android.content.pm.PackageManager;
 	import android.graphics.Bitmap;
 	import android.graphics.BitmapFactory;
 	import android.net.Uri;
@@ -25,6 +29,7 @@
 
 	public class NotificationBuilder {
 		public static final String NOTABLE = "Notable";
+		public static final String CHANNEL_ID = "notable_notifications";
 		Context cxt;
 
         // Key for the string that's delivered in the action's intent
@@ -32,6 +37,28 @@
 
 		public NotificationBuilder(Context cxt){
 			this.cxt = cxt;
+			ensureChannel(cxt);
+		}
+
+		public static void ensureChannel(Context context) {
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+				NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+				if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+					NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
+							context.getString(R.string.app_name), NotificationManager.IMPORTANCE_HIGH);
+					channel.enableVibration(true);
+					channel.enableLights(true);
+					nm.createNotificationChannel(channel);
+				}
+			}
+		}
+
+		private static boolean canPostNotifications(Context context) {
+			if (Build.VERSION.SDK_INT >= 33) {
+				return context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
+						== PackageManager.PERMISSION_GRANTED;
+			}
+			return true;
 		}
 
 		/**
@@ -43,18 +70,28 @@
 			return new NotificationBuilder(cxt);
 		}
 		public boolean buildShortCutNotif(){
+			if (!canPostNotifications(cxt)) {
+				return false;
+			}
 			Bitmap icon = BitmapFactory.decodeResource(cxt.getResources(), R.drawable.ic_checkmark_blue);
 			int smallicon = R.drawable.ic_stat_add_msg;
 
 			Intent i = new Intent(cxt, com.icechen1.notable.library.MainActivity_.class);
 			// i.setData(Uri.parse(url));
 			//	Intent intent = new Intent(this, MainActivity.class);
-			PendingIntent pIntent = PendingIntent.getActivity(cxt, 0, i, PendingIntent.FLAG_UPDATE_CURRENT);
+			PendingIntent pIntent = PendingIntent.getActivity(cxt, 0, i,
+					PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+			// RemoteInput needs a mutable PendingIntent so the system can insert the reply
+			PendingIntent replyIntent = PendingIntent.getActivity(cxt, 1,
+					new Intent(cxt, com.icechen1.notable.library.MainActivity_.class),
+					PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
 
 			Intent j = new Intent(cxt, PreferencesActivity.class);
 			// i.setData(Uri.parse(url));
 			//	Intent intent = new Intent(this, MainActivity.class);
-			PendingIntent jIntent = PendingIntent.getActivity(cxt, 0, j, PendingIntent.FLAG_UPDATE_CURRENT);
+			PendingIntent jIntent = PendingIntent.getActivity(cxt, 0, j,
+					PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             String replyLabel = cxt.getResources().getString(R.string.add);
             RemoteInput remoteInput = new RemoteInput.Builder(KEY_NEW_NOTIFICATION)
@@ -64,12 +101,12 @@
             // Create the reply action and add the remote input
             NotificationCompat.Action addAction =
                     new NotificationCompat.Action.Builder(R.drawable.ic_action_add,
-                            cxt.getString(R.string.add), pIntent)
+                            cxt.getString(R.string.add), replyIntent)
                             .addRemoteInput(remoteInput)
                             .build();
 
             // Build notification
-            NotificationCompat.Builder notiBuilder = new NotificationCompat.Builder(cxt)
+            NotificationCompat.Builder notiBuilder = new NotificationCompat.Builder(cxt, CHANNEL_ID)
                     .setContentTitle(cxt.getResources().getString(R.string.add_long)) //TODO I8LN
 					.setContentText(NOTABLE)
 					.setSmallIcon(smallicon)
@@ -103,6 +140,9 @@
 		 */
 		@SuppressLint("NewApi")
 		public boolean buildNotif(NotificationItem item,boolean isAlarm){
+			if (item == null || !canPostNotifications(cxt)) {
+				return false;
+			}
 
 			Log.i(NOTABLE, "Building id: " + item.getID());
 
@@ -150,7 +190,8 @@
 			Bundle jBundle = new Bundle();
 			jBundle.putInt("id", item.getID());
 			j.putExtras(jBundle);
-			PendingIntent jIntent = PendingIntent.getActivity(cxt, item.getID(), j, PendingIntent.FLAG_CANCEL_CURRENT);
+			PendingIntent jIntent = PendingIntent.getActivity(cxt, item.getID(), j,
+					PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
 			//INTENT TO DISMISS
 			Intent s = new Intent(cxt, com.icechen1.notable.library.NotificationService_.class);
@@ -158,7 +199,8 @@
 			smBundle.putString("action", "dismiss");
 			smBundle.putInt("id", item.getID());
 			s.putExtras(smBundle);
-			PendingIntent spIntent = PendingIntent.getService(cxt, item.getID(), s, PendingIntent.FLAG_CANCEL_CURRENT);
+			PendingIntent spIntent = PendingIntent.getService(cxt, item.getID(), s,
+					PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
 			//CREATE THE INTENT TO LAUNCH SERVICE
 			PendingIntent pIntent;
@@ -169,7 +211,8 @@
 				Bundle iBundle = new Bundle();
 				iBundle.putInt("id", item.getID());
 				i.putExtras(iBundle);
-				pIntent = PendingIntent.getActivity(cxt, item.getID(), i, PendingIntent.FLAG_CANCEL_CURRENT);
+				pIntent = PendingIntent.getActivity(cxt, item.getID(), i,
+						PendingIntent.FLAG_CANCEL_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 break;
             case 3: // edit
                 pIntent = jIntent;
@@ -188,7 +231,7 @@
 			}
 
 			// Build notification
-			NotificationCompat.Builder builder = new NotificationCompat.Builder(cxt)
+			NotificationCompat.Builder builder = new NotificationCompat.Builder(cxt, CHANNEL_ID)
 					.setContentTitle(title)
 					.setContentText(secondLine)
 					.setSmallIcon(smallicon)

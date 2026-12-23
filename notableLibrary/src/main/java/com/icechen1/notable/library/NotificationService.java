@@ -79,37 +79,51 @@ public class NotificationService extends Service{
 
 	}
 
-    private void createAlarmNotification(int id) {
+    @Background
+    public void createAlarmNotification(int id) {
         System.out.println("Set up Alarm");
         //Cancel the old notification
         NotificationManager notificationManager = (NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE);
-        notificationManager.cancel(id);
+        if (notificationManager != null) {
+            notificationManager.cancel(id);
+        }
         //load from db
         NotificationDataSource datasource = new NotificationDataSource(this);
-        datasource.open();
-        //create the alarm notif
-        NotificationBuilder build = new NotificationBuilder(this);
-        NotificationItem item = datasource.getItem(id);
-        if(item!=null){
-            build.buildNotif(item, true);
+        try {
+            datasource.open();
+            //create the alarm notif
+            NotificationBuilder build = new NotificationBuilder(this);
+            NotificationItem item = datasource.getItem(id);
+            if(item!=null){
+                build.buildNotif(item, true);
+            }
+        } finally {
+            datasource.close();
         }
-
-        datasource.close();
         onResultFinish();
     }
 
 
-    private void add(Bundle action) {
+    @Background
+    public void add(Bundle action) {
     	//Get data from bundle
     	String title = action.getString("title");
     	String longtext = action.getString("longtext");
     	String icon = action.getString("icon");
     	long reminder_time = action.getLong("reminder_time",0);
 
+		NotificationItem notif;
 		NotificationDataSource datasource = new NotificationDataSource(this);
-		datasource.open();
-		NotificationItem notif = datasource.createNotif(title, longtext, icon,reminder_time);
-		datasource.close();
+		try {
+			datasource.open();
+			notif = datasource.createNotif(title, longtext, icon,reminder_time);
+		} finally {
+			datasource.close();
+		}
+		if (notif == null) {
+			onResultFinish();
+			return;
+		}
 	    //System.out.println("Notification added with id: " + notif.getID());
 
 		NotificationBuilder build = new NotificationBuilder(this);
@@ -124,7 +138,7 @@ public class NotificationService extends Service{
 
         if(reminder_time>0){
             //Create an alarm for the next run
-            setUpNextRun(notif);
+            setUpNextRun(this, notif);
         }
 		
     	onResultFinish();
@@ -142,9 +156,9 @@ public class NotificationService extends Service{
     	finish();
     }
     
-    private void setUpNextRun(NotificationItem notif) {
+    private static void setUpNextRun(Context context, NotificationItem notif) {
     	//Execute the alarms at the right time
-        Intent intent = new Intent(this, com.icechen1.notable.library.NotificationService_.class);
+        Intent intent = new Intent(context, com.icechen1.notable.library.NotificationService_.class);
 
         Bundle jBundle = new Bundle();
         jBundle.putString(ACTION, "alarm");
@@ -152,14 +166,29 @@ public class NotificationService extends Service{
         intent.putExtras(jBundle);
 
         PendingIntent pendingIntent =
-            PendingIntent.getService(this, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT);
+            PendingIntent.getService(context, notif.id, intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         
-        AlarmManager am = (AlarmManager)getSystemService(Context.ALARM_SERVICE);
+        AlarmManager am = (AlarmManager)context.getSystemService(Context.ALARM_SERVICE);
+        if (am == null) {
+            return;
+        }
 
-        if (Build.VERSION.SDK_INT > 18) {
-            //use KK's exact timer
-            am.setExact(AlarmManager.RTC_WAKEUP,
-                    notif.getReminderTime(), pendingIntent);
+        if (Build.VERSION.SDK_INT >= 19) {
+            try {
+                if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
+                    // No exact alarm permission: use an inexact alarm instead of crashing
+                    am.set(AlarmManager.RTC_WAKEUP,
+                            notif.getReminderTime(), pendingIntent);
+                } else {
+                    am.setExact(AlarmManager.RTC_WAKEUP,
+                            notif.getReminderTime(), pendingIntent);
+                }
+            } catch (SecurityException e) {
+                Log.w("Notable", "Exact alarm not allowed, using inexact alarm", e);
+                am.set(AlarmManager.RTC_WAKEUP,
+                        notif.getReminderTime(), pendingIntent);
+            }
         }else{
             am.set(AlarmManager.RTC_WAKEUP,
                     notif.getReminderTime(), pendingIntent);
@@ -175,21 +204,34 @@ public class NotificationService extends Service{
 	
 	@Background
 	public void bootAdd(){
-        System.out.println("Notable Booting");
-		NotificationDataSource datasource = new NotificationDataSource(this);
-		datasource.open();
-		List<NotificationItem> notif = datasource.getAllItems();
-		datasource.close();
+        restoreNotifications(this);
+    	onResultFinish();
+	}
 
-		NotificationBuilder build = new NotificationBuilder(this);
+	/**
+	 * Recreates all pending notifications and alarms. Runs synchronously, so call it
+	 * from a worker thread or from a @Background method.
+	 */
+	public static void restoreNotifications(Context context){
+        System.out.println("Notable Booting");
+		NotificationDataSource datasource = new NotificationDataSource(context);
+		List<NotificationItem> notif;
+		try {
+			datasource.open();
+			notif = datasource.getAllItems();
+		} finally {
+			datasource.close();
+		}
+
+		NotificationBuilder build = new NotificationBuilder(context);
 		for (NotificationItem i: notif){
-			if(i.getDismissed())
+			if(i == null || i.getDismissed())
 				continue; //do not recreate dismissed ones
 
             if(i.getReminderTime()>0){
                 //(Re)Create the alarms
                 if(i.getReminderTime()>Calendar.getInstance().getTimeInMillis()){
-                    setUpNextRun(i);
+                    setUpNextRun(context, i);
                 }else{
                     build.buildNotif(i,true);
                 }
@@ -197,27 +239,28 @@ public class NotificationService extends Service{
                 build.buildNotif(i,false);
             }
         }
-
-
-    	onResultFinish();
 	}
 	
 	@Background
 	public void dismiss(int id){
 	    //System.out.println("Deleting id: " + id);
 		NotificationDataSource datasource = new NotificationDataSource(this);
-		datasource.open();
+		try {
+			datasource.open();
 
-		if(PreferenceManager.getDefaultSharedPreferences(this).getBoolean("enable_history", true)){
-			datasource.dismissItem(id);
-		} else {
-			datasource.deleteItem(id);
+			if(PreferenceManager.getDefaultSharedPreferences(this).getBoolean("enable_history", true)){
+				datasource.dismissItem(id);
+			} else {
+				datasource.deleteItem(id);
+			}
+		} finally {
+			datasource.close();
 		}
 
-		datasource.close();
-
 		NotificationManager notificationManager = (NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE);
-		notificationManager.cancel(id);
+		if (notificationManager != null) {
+			notificationManager.cancel(id);
+		}
 		
     	onResultFinish();
 	}
