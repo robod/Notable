@@ -2,7 +2,6 @@
 package com.icechen1.notable.library;
 
 import android.Manifest;
-import android.app.NotificationManager;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -21,79 +20,41 @@ import androidx.core.app.RemoteInput;
 import androidx.appcompat.widget.Toolbar;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.View.OnClickListener;
 import android.view.View.OnLongClickListener;
 import android.view.WindowManager.LayoutParams;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
-import android.widget.RelativeLayout;
 
-//import com.fourmob.datetimepicker.date.DatePickerDialog;
+import com.icechen1.notable.library.utils.MenuHandler;
 import com.icechen1.notable.library.utils.NotificationBuilder;
 import com.icechen1.notable.library.utils.NotificationDataSource;
 import com.icechen1.notable.library.utils.NotificationItem;
-//import com.sleepbot.datetimepicker.time.RadialPickerLayout;
-//import com.sleepbot.datetimepicker.time.TimePickerDialog;
 
 import org.androidannotations.annotations.Click;
 import org.androidannotations.annotations.EActivity;
 import org.androidannotations.annotations.ViewById;
 
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
 
 @EActivity
 public class MainActivity
     extends FragmentActivity
     implements OnClickListener
-//		, DatePickerDialog.OnDateSetListener, TimePickerDialog.OnTimeSetListener
 {
-
-	/* TODO
-	 * use ICS swipe circle for add confirmation
-	 * cardUI for main app
-	 * showcaseview
-	 * voice add done
-	 * shake add
-	 * location vibrate
-	 * time vibrate remind
-	 * sync with gtasks astrid
-	 * implement edit
-	 * widget [Notable ----- +]
-	 * blank icon for notif shortcut
-	 * fix donate button, icons for confirm ad option for confirm
-	 */
-	
-	/**
-	 * Changelog:
-	 * dark holo
-	 * sllovenian update
-	 * dutch by Peter Henkel
-	 * 
-	 */
 	static String TAG = "NOTABLE";
 	private static final int VOICE_RECOGNITION_REQUEST_CODE = 1234;
 	private static final int NOTIFICATION_PERMISSION_REQUEST_CODE = 1235;
 
-	NotificationManager notificationManager;
 	private String icon;
 	private int savedId;
 	private String shareInfo;
-    private boolean useAlarm = false;
-    private Calendar reminderCalendar;
     private Toolbar mToolbar;
-
-//	@ViewById
-//	Button dateBtn;
-//	@ViewById
-//	Button TimeBtn;
 
 	@ViewById
 	ImageButton checkmarkGray;
@@ -106,12 +67,6 @@ public class MainActivity
 
 	@ViewById
 	ImageButton checkmarkRed;
-
-//	@ViewById
-//	RelativeLayout reminderSet;
-
-//	@ViewById
-//	RelativeLayout reminderNone;
 
 	@Override
 	public void onResume(){
@@ -137,7 +92,6 @@ public class MainActivity
 		}
 
 		setContentView(R.layout.activity_main);
-		notificationManager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE); 
 		//Check if we are editing...
 		Bundle saved = getIntent().getExtras();		
 		
@@ -254,19 +208,6 @@ public class MainActivity
 		if(NotificationItem.CHECKMARK_GREEN.equals(icon)) {
 			checkmarkGreen.setSelected(true);
 		}
-
-        //Create the reminder time calendar object according to last saved time
-//        if(item.getReminderTime()>0){
-//            reminderCalendar.setTimeInMillis(item.getReminderTime());
-//            //Show it
-//            dateBtn.setText(DateFormat.getDateFormat(this).format(reminderCalendar.getTime()));
-//            TimeBtn.setText(DateFormat.getTimeFormat(this).format(reminderCalendar.getTime()));
-//            reminderSet.setVisibility(View.VISIBLE);
-//            reminderNone.setVisibility(View.GONE);
-//            useAlarm = true;
-//        }
-
-		
 	}
 
     private void saveNotification() {
@@ -302,19 +243,10 @@ public class MainActivity
         mBundle.putString("title", firstLine);
         mBundle.putString("icon", icon == null ? NotificationItem.CHECKMARK_GRAY : icon);
         mBundle.putString("longtext", longText);
-        /*
-        if(reminderTime!=null){
-            mBundle.putLong("reminder_time",reminderTime);
-        } */
-        
         //Delete old notif if editing
 		if(savedId != -1){
 	        mBundle.putInt("old_noif_id", savedId);
 		}
-        if(useAlarm){
-            //Pass the calendar object to the intent bundle
-            mBundle.putLong("reminder_time",reminderCalendar.getTimeInMillis());
-        }
 		
         NotificationService.addAsync(this, mBundle);
     }
@@ -407,16 +339,6 @@ public class MainActivity
 			shareFields(shareInfo);
 		}
 
-        //Create the reminder time calendar object
-        reminderCalendar = Calendar.getInstance();
-        //Set the seconds to 0
-        reminderCalendar.set(Calendar.SECOND,0);
-        //Preset the hour to current hour + 1
-        reminderCalendar.set(Calendar.HOUR,reminderCalendar.get(Calendar.HOUR)+1);
-        //Show it
-//        dateBtn.setText(DateFormat.getDateFormat(this).format(reminderCalendar.getTime()));
-//        TimeBtn.setText(DateFormat.getTimeFormat(this).format(reminderCalendar.getTime()));
-
         if(savedId != -1){
             Log.i(TAG, "Loading from database: " + savedId);
             updateFields();
@@ -425,36 +347,10 @@ public class MainActivity
     
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
-	    int itemId = item.getItemId();
-		if (itemId == R.id.menu_settings) {
-			// launch prefs
-            Intent gopref = new Intent(this, PreferencesActivity.class);
-			gopref.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
-			//startActivity(gopref);
-			//Intent intent = getIntent();
-			//finish();
-			startActivity(gopref);
+		if (MenuHandler.handle(this, item)) {
 			return true;
-		} else if (itemId == R.id.more_apps) {
-			startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/developer?id=Yu+Chen+Hou")));
-			return true;
-		} else if (itemId == R.id.donate) {
-			startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.icechen1.notable.pro")));
-			return true;
-		} else if (itemId == R.id.menu_history) {
-			Intent gohist = new Intent(this, HistoryActivity.class);
-			startActivity(gohist);
-			return true;
-		} else if (itemId == R.id.menu_share) {
-			Intent sendIntent = new Intent();
-			sendIntent.setAction(Intent.ACTION_SEND);
-			sendIntent.putExtra(Intent.EXTRA_TEXT, getString(R.string.share_message));
-			sendIntent.setType("text/plain");
-			startActivity(sendIntent);
-			return true;
-		} else {
-			return super.onOptionsItemSelected(item);
 		}
+		return super.onOptionsItemSelected(item);
 	}
 	 public boolean checkVoiceRecognition() {
 		  // Check if voice recognition is present
@@ -542,32 +438,6 @@ public class MainActivity
         }
     }
 
-//    @Click
-//    void dateBtn(){
-//        final Calendar calendar = Calendar.getInstance();
-//        final DatePickerDialog datePickerDialog = DatePickerDialog.newInstance(this, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH), true);
-//        datePickerDialog.show(getSupportFragmentManager(), "DATEPICKER");
-//    }
-//    @Click
-//    void TimeBtn(){
-//        final Calendar calendar = Calendar.getInstance();
-//        final TimePickerDialog timePickerDialog = TimePickerDialog.newInstance(this, calendar.get(Calendar.HOUR_OF_DAY) ,calendar.get(Calendar.MINUTE), DateFormat.is24HourFormat(this), true);
-//        timePickerDialog.show(getSupportFragmentManager(), "TIMEPICKER");
-//    }
-
-//    @Click
-//    void reminderAddBtn(){
-//        reminderSet.setVisibility(View.VISIBLE);
-//        reminderNone.setVisibility(View.GONE);
-//        useAlarm = true;
-//    }
-//    @Click
-//    void cancelAlarmSet(){
-//        reminderSet.setVisibility(View.GONE);
-//        reminderNone.setVisibility(View.VISIBLE);
-//        useAlarm = false;
-//    }
-
   	@Click
     void checkmark_gray(){
         resetBkg();
@@ -607,21 +477,4 @@ public class MainActivity
 
 	}
 
-//    @Override
-//    public void onDateSet(DatePickerDialog datePickerDialog, int y, int m, int d) {
-//        //Update
-//        reminderCalendar.set(y,m,d);
-//        //Show it
-//        dateBtn.setText(DateFormat.getDateFormat(this).format(reminderCalendar.getTime()));
-//    }
-//
-//    @Override
-//    public void onTimeSet(RadialPickerLayout radialPickerLayout, int hourOfDay, int min) {
-//        //update
-//        reminderCalendar.set(Calendar.HOUR_OF_DAY,hourOfDay);
-//        reminderCalendar.set(Calendar.MINUTE,min);
-//        //Show it
-//        TimeBtn.setText(DateFormat.getTimeFormat(this).format(reminderCalendar.getTime()));
-//
-//    }
 }
