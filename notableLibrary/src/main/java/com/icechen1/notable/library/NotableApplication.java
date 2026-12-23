@@ -1,10 +1,9 @@
-
 package com.icechen1.notable.library;
 
-import android.app.Application;
+import androidx.multidex.MultiDexApplication;
 
 public class NotableApplication
-    extends Application
+    extends MultiDexApplication
 {
 
 
