@@ -34,6 +34,7 @@ public class NotificationBuilder {
     public static final String CHANNEL_ID = "notable_notifications";
     public static final String GROUP_KEY = "notable";
     public static final String UNDO_CHANNEL_ID = "notable_undo";
+    public static final String QUICKADD_CHANNEL_ID = "notable_quickadd";
     private static final int SUMMARY_NOTIFICATION_ID = 1000000;
     private static final int UNDO_NOTIFICATION_ID = 2000000;
     private static final long UNDO_TIMEOUT_MS = 10000;
@@ -56,6 +57,22 @@ public class NotificationBuilder {
         ensureChannel(context, UNDO_CHANNEL_ID, NotificationManager.IMPORTANCE_LOW, false);
     }
 
+    public static void ensureQuickAddChannel(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationManager nm =
+                    (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && nm.getNotificationChannel(QUICKADD_CHANNEL_ID) == null) {
+                NotificationChannel channel = new NotificationChannel(QUICKADD_CHANNEL_ID,
+                        context.getString(R.string.quickadd_channel_name),
+                        NotificationManager.IMPORTANCE_LOW);
+                channel.setSound(null, null);
+                channel.enableVibration(false);
+                channel.setShowBadge(false);
+                nm.createNotificationChannel(channel);
+            }
+        }
+    }
+
     private static void ensureChannel(Context context, String channelId, int importance,
                                       boolean alert) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -68,6 +85,7 @@ public class NotificationBuilder {
                 channel.enableLights(alert);
                 if (!alert) {
                     channel.setSound(null, null);
+                    channel.setShowBadge(false);
                 }
                 nm.createNotificationChannel(channel);
             }
@@ -82,20 +100,12 @@ public class NotificationBuilder {
         return true;
     }
 
-    /**
-     * Creates a new instance of NotificationBuilder
-     * @param cxt Context
-     * @return a NotificationBuilder object
-     */
-    public static NotificationBuilder newInstance(Context cxt) {
-        return new NotificationBuilder(cxt);
-    }
-
     @SuppressLint("MissingPermission")
     public boolean buildShortCutNotif() {
         if (!canPostNotifications(cxt)) {
             return false;
         }
+        ensureQuickAddChannel(cxt);
         Bitmap icon = BitmapFactory.decodeResource(cxt.getResources(), R.drawable.ic_checkmark_blue);
         int smallicon = R.drawable.ic_stat_add_msg;
 
@@ -125,7 +135,7 @@ public class NotificationBuilder {
                         .build();
 
         // Build notification
-        NotificationCompat.Builder notiBuilder = new NotificationCompat.Builder(cxt, CHANNEL_ID)
+        NotificationCompat.Builder notiBuilder = new NotificationCompat.Builder(cxt, QUICKADD_CHANNEL_ID)
                 .setContentTitle(cxt.getResources().getString(R.string.add_long))
                 .setContentText(NOTABLE)
                 .setSmallIcon(smallicon)
