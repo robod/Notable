@@ -31,8 +31,6 @@
             android:name=".utils.DeviceBootListener"
             android:exported="true">
             <intent-filter android:priority="0">
-                <action android:name="android.intent.action.PACKAGE_ADDED" />
-                <action android:name="android.intent.action.PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
@@ -71,13 +69,10 @@
             android:label="@string/menu_history"
             android:theme="@style/AppTheme"
             android:parentActivityName="com.icechen1.notable.library.MainActivity_"
-            android:exported="true">
+            android:exported="false">
             <meta-data
                 android:name="android.support.PARENT_ACTIVITY"
                 android:value="com.icechen1.notable.library.MainActivity_" />
-            <intent-filter>
-                <action android:name="com.icechen1.notable.DATABASE_CHANGED" />
-            </intent-filter>
         </activity>
     </application>
 
