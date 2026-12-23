@@ -16,7 +16,7 @@ android {
     }
     namespace 'com.icechen1.notable.pro'
     lint {
-        abortOnError false
+        abortOnError true
     }
 
 }

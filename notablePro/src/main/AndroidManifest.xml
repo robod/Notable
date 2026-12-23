@@ -28,7 +28,7 @@
                 <data android:mimeType="text/plain"/>
             </intent-filter>
 		</activity>
-		<service android:label="NotificationService" android:name="com.icechen1.notable.library.NotificationService_" android:exported="false"></service>	
+		<receiver android:name="com.icechen1.notable.library.utils.NotificationActionReceiver" android:exported="false" />
 	    <receiver android:name="com.icechen1.notable.library.utils.DeviceBootListener" android:exported="true">
 		      <intent-filter android:priority="0">
                    <action android:name="android.intent.action.BOOT_COMPLETED" />

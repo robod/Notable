@@ -17,10 +17,8 @@ android {
             }
         }
     }
-    android {
-        lintOptions {
-            abortOnError false
-        }
+    lint {
+        abortOnError true
     }
     namespace 'com.icechen1.notable.library'
 
