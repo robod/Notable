@@ -13,6 +13,7 @@ import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
 
+import com.icechen1.notable.library.utils.DynamicColorsHelper;
 import com.icechen1.notable.library.utils.MenuHandler;
 import com.icechen1.notable.library.utils.NotificationDataSource;
 import com.icechen1.notable.library.utils.NotificationItem;
@@ -61,10 +62,11 @@ public class DetailActivity extends FragmentActivity {
 	
 	@Override
 	public void onCreate(Bundle savedInstanceState){
-		if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean("dark_theme", false)){
+		boolean darkTheme = PreferenceManager.getDefaultSharedPreferences(this).getBoolean("dark_theme", false);
+		if (darkTheme){
 			setTheme(R.style.TransDarkAppTheme);
 		}
-		//setTheme(R.style.TransDarkAppTheme);
+		DynamicColorsHelper.apply(this, darkTheme);
 		setContentView(R.layout.activity_confirm);
 		//Check if we are editing...
 		Bundle saved = getIntent().getExtras();		

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Material You dynamic colors taken from the wallpaper (Android 12+). -->
+    <style name="DynamicColorsOverlayLight" parent="">
+        <item name="colorPrimary">@android:color/system_accent1_600</item>
+        <item name="colorPrimaryDark">@android:color/system_accent1_700</item>
+        <item name="colorAccent">@android:color/system_accent1_600</item>
+        <item name="separator">@android:color/system_neutral2_200</item>
+        <item name="selected">@android:color/system_accent2_100</item>
+    </style>
+
+    <style name="DynamicColorsOverlayDark" parent="">
+        <item name="colorPrimary">@android:color/system_accent1_600</item>
+        <item name="colorPrimaryDark">@android:color/system_accent1_700</item>
+        <item name="colorAccent">@android:color/system_accent1_400</item>
+        <item name="separator">@android:color/system_neutral2_700</item>
+        <item name="selected">@android:color/system_accent2_700</item>
+    </style>
+
+</resources>
