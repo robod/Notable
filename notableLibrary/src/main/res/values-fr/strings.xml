@@ -64,6 +64,4 @@
     <string name="undo">Annuler</string>
     <string name="enable_history">Activer l\'Historique</string>
     <string name="enable_history_summary">Enregistrer les notifications supprimées dans l\'historique</string>
-    <string name="menu_share">Recommender l\'app</string>
-<string name="share_message">Hey, va voir Notable - une application pour créer des mémos rapides : https://play.google.com/store/apps/details?id=com.icechen1.notable</string>
 </resources>

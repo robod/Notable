@@ -60,6 +60,4 @@
     <string name="undo">Rückgängig</string>
     <string name="enable_history">Verlauf aktivieren</string>
     <string name="enable_history_summary">Erledigte Erinnerungen im Verlauf behalten</string>
-    <string name="menu_share">App empfehlen</string>
-    <string name="share_message">Hi, schau Dir mal Notable als App für einfache Erinnerungen an: https://play.google.com/store/apps/details?id=com.icechen1.notable</string>
 </resources>
