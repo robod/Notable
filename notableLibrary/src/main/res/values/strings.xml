@@ -68,4 +68,14 @@
     <string name="enable_history_summary">Save dismissed notifications in history</string>
     <string name="menu_share">Recommend app</string>
     <string name="share_message">Hey, check out Notable - quick reminder app: https://play.google.com/store/apps/details?id=com.icechen1.notable</string>
+    <string name="clear_history">Clear history</string>
+    <string name="clear_history_confirm">Delete all dismissed reminders from history?</string>
+    <plurals name="notification_count">
+        <item quantity="one">%d reminder</item>
+        <item quantity="other">%d reminders</item>
+    </plurals>
+    <string name="notification_permission_title">Notifications are off</string>
+    <string name="notification_permission_message">Notable needs notification permission to show your reminders. Your reminders are saved, but they will not be shown until you allow notifications in settings.</string>
+    <string name="notification_permission_settings">Open settings</string>
+    <string name="notification_permission_later">Later</string>
 </resources>
