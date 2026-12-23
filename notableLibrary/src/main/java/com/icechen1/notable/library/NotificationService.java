@@ -215,30 +215,7 @@ public final class NotificationService {
             return;
         }
         new NotificationBuilder(context).cancelUndoNotif();
-        NotificationDataSource datasource = new NotificationDataSource(context);
-        try {
-            datasource.open();
-            datasource.restoreItem(item);
-        } finally {
-            datasource.close();
-        }
-        NotificationItem restored = item;
-        datasource = new NotificationDataSource(context);
-        try {
-            datasource.open();
-            NotificationItem fromDb = datasource.getItem(item.getID());
-            if (fromDb != null) {
-                restored = fromDb;
-            }
-        } finally {
-            datasource.close();
-        }
-        long now = Calendar.getInstance().getTimeInMillis();
-        if (restored.getReminderTime() > 0 && restored.getReminderTime() > now) {
-            setUpNextRun(context, restored);
-        }
-        new NotificationBuilder(context).buildNotif(restored,
-                restored.getReminderTime() > 0 && restored.getReminderTime() <= now);
+        restoreItem(context, item);
     }
 
     public static void dismissSync(Context context, int id) {
