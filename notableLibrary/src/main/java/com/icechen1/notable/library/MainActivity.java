@@ -30,6 +30,7 @@ import android.widget.EditText;
 import android.widget.ImageButton;
 import android.widget.ImageView;
 
+import com.icechen1.notable.library.utils.DynamicColorsHelper;
 import com.icechen1.notable.library.utils.MenuHandler;
 import com.icechen1.notable.library.utils.NotificationBuilder;
 import com.icechen1.notable.library.utils.NotificationDataSource;
@@ -87,9 +88,11 @@ public class MainActivity
 	@Override
 	public void onCreate(Bundle savedInstanceState){
 		SharedPreferences prefs = PreferenceManager.getDefaultSharedPreferences(this);
-		if (prefs.getBoolean("dark_theme", false)){
+		boolean darkTheme = prefs.getBoolean("dark_theme", false);
+		if (darkTheme){
 			setTheme(R.style.TransDarkAppTheme);
 		}
+		DynamicColorsHelper.apply(this, darkTheme);
 
 		setContentView(R.layout.activity_main);
 		//Check if we are editing...
