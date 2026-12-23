@@ -35,13 +35,6 @@ public final class MenuHandler {
         } else if (itemId == R.id.menu_history) {
             activity.startActivity(new Intent(activity, HistoryActivity.class));
             return true;
-        } else if (itemId == R.id.menu_share) {
-            Intent sendIntent = new Intent();
-            sendIntent.setAction(Intent.ACTION_SEND);
-            sendIntent.putExtra(Intent.EXTRA_TEXT, activity.getString(R.string.share_message));
-            sendIntent.setType("text/plain");
-            activity.startActivity(sendIntent);
-            return true;
         }
         return false;
     }
