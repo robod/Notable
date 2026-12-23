@@ -78,10 +78,6 @@ public final class NotificationService {
         });
     }
 
-    public static void restoreItemSync(Context context, NotificationItem item) {
-        restoreItem(context, item);
-    }
-
     private static void restoreItem(Context context, NotificationItem item) {
         if (item == null) {
             return;
@@ -167,10 +163,23 @@ public final class NotificationService {
 
         new NotificationBuilder(context).buildNotif(notif, false);
 
-        // Delete old notification item if editing
+        // Remove the old item when editing. It is not a completed reminder, so it must not
+        // appear in the history.
         int oldNoifId = action.getInt("old_noif_id", -1);
         if (oldNoifId != -1) {
-            dismissSync(context, oldNoifId);
+            NotificationDataSource oldDs = new NotificationDataSource(context);
+            try {
+                oldDs.open();
+                oldDs.deleteItem(oldNoifId);
+            } finally {
+                oldDs.close();
+            }
+            NotificationManager oldNm =
+                    (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (oldNm != null) {
+                oldNm.cancel(oldNoifId);
+            }
+            NotificationBuilder.updateSummary(context);
         }
 
         if (reminderTime > 0) {
