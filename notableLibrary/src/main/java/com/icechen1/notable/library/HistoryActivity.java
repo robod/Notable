@@ -96,8 +96,15 @@ public class HistoryActivity extends AppCompatActivity {
 
     public void onStop(){
         super.onStop();
-        mDb.close();
         unregisterReceiver(receiver);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (mDb != null) {
+            mDb.close();
+        }
     }
 
     public void setUpSwipeToDismiss(){
@@ -134,10 +141,10 @@ public class HistoryActivity extends AppCompatActivity {
                         .setCallback(new Snackbar.Callback() {
                             @Override
                             public void onDismissed(Snackbar snackbar, int event) {
-                                if (!undone[0]) {
+                                if (!undone[0] && !isFinishing()
+                                        && (Build.VERSION.SDK_INT < 17 || !isDestroyed())) {
                                     mDb.deleteItem(id);
                                     mAdapter.refreshCursor(mDb.query());
-                                    mAdapter.notifyDataSetChanged();
                                 }
                                 super.onDismissed(snackbar, event);
                             }

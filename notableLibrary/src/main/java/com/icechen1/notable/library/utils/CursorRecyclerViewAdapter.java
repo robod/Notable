@@ -38,11 +38,22 @@ public abstract class CursorRecyclerViewAdapter<VH extends RecyclerView.ViewHold
 
     private DataSetObserver mDataSetObserver;
 
+    private static int findRowIdColumn(Cursor cursor) {
+        if (cursor == null) {
+            return -1;
+        }
+        int index = cursor.getColumnIndex("_id");
+        if (index == -1) {
+            index = cursor.getColumnIndex("id");
+        }
+        return index;
+    }
+
     public CursorRecyclerViewAdapter(Context context, C cursor) {
         mContext = context;
         mCursor = cursor;
         mDataValid = cursor != null;
-        mRowIdColumn = mDataValid ? mCursor.getColumnIndex("id") : -1;
+        mRowIdColumn = mDataValid ? findRowIdColumn(mCursor) : -1;
         mDataSetObserver = new NotifyingDataSetObserver();
         if (mCursor != null) {
             mCursor.registerDataSetObserver(mDataSetObserver);
@@ -63,7 +74,7 @@ public abstract class CursorRecyclerViewAdapter<VH extends RecyclerView.ViewHold
 
     @Override
     public long getItemId(int position) {
-        if (mDataValid && mCursor != null && mCursor.moveToPosition(position)) {
+        if (mDataValid && mCursor != null && mRowIdColumn != -1 && mCursor.moveToPosition(position)) {
             return mCursor.getLong(mRowIdColumn);
         }
         return 0;
@@ -116,7 +127,7 @@ public abstract class CursorRecyclerViewAdapter<VH extends RecyclerView.ViewHold
             if (mDataSetObserver != null) {
                 mCursor.registerDataSetObserver(mDataSetObserver);
             }
-            mRowIdColumn = newCursor.getColumnIndexOrThrow("id");
+            mRowIdColumn = findRowIdColumn(newCursor);
             mDataValid = true;
             notifyDataSetChanged();
         } else {
