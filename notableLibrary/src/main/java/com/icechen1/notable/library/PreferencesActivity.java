@@ -1,7 +1,5 @@
 package com.icechen1.notable.library;
 
-import android.app.NotificationManager;
-import android.content.Context;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.CheckBoxPreference;
@@ -67,12 +65,7 @@ import com.icechen1.notable.library.utils.InsetsHelper;
     @Override
     public void onPause(){
     	super.onPause();
-    	
-    	NotificationManager notificationManager = (NotificationManager)getSystemService(Context.NOTIFICATION_SERVICE);
-    	if (notificationManager != null) {
-    		notificationManager.cancelAll();
-    	}
-
+        // Rebuild notifications for the new settings without removing them first.
         NotificationService.restoreAsync(this);
     }
 

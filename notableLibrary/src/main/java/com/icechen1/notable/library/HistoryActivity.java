@@ -19,13 +19,13 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.ItemTouchHelper;
-import com.google.android.material.snackbar.Snackbar;
 import android.view.MenuItem;
 import android.view.View;
 
 import com.icechen1.notable.library.utils.NotificationAdapter;
 import com.icechen1.notable.library.utils.NotificationDataSource;
 import com.icechen1.notable.library.utils.NotificationItem;
+import com.icechen1.notable.library.utils.UndoSnackbar;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -85,6 +85,20 @@ public class HistoryActivity extends AppCompatActivity {
         mDb.open();
         Cursor c = mDb.query();
         mAdapter = new NotificationAdapter(this, c);
+        mAdapter.setRestoreListener(new NotificationAdapter.RestoreListener() {
+            @Override
+            public void onRestore(int id) {
+                if (mDb == null) {
+                    return;
+                }
+                NotificationItem item = mDb.getItem(id);
+                if (item == null) {
+                    return;
+                }
+                item.setDismissed(false);
+                NotificationService.restoreItemAsync(HistoryActivity.this, item);
+            }
+        });
         mRecyclerView.setAdapter(mAdapter);
         updateEmptyView(c);
         updateClearHistoryMenu();
@@ -176,20 +190,18 @@ public class HistoryActivity extends AppCompatActivity {
                         refreshHistory();
                         if (!removed.isEmpty()) {
                             View root = findViewById(R.id.historyRoot);
-                            Snackbar.make(root, R.string.deleted_item, Snackbar.LENGTH_LONG)
-                                    .setAction(R.string.undo, new View.OnClickListener() {
-                                        @Override
-                                        public void onClick(View v) {
-                                            if (mDb == null) {
-                                                return;
-                                            }
-                                            for (NotificationItem item : removed) {
-                                                mDb.restoreItem(item);
-                                            }
-                                            refreshHistory();
-                                        }
-                                    })
-                                    .show();
+                            UndoSnackbar.show(root, new Runnable() {
+                                @Override
+                                public void run() {
+                                    if (mDb == null) {
+                                        return;
+                                    }
+                                    for (NotificationItem item : removed) {
+                                        mDb.restoreItem(item);
+                                    }
+                                    refreshHistory();
+                                }
+                            }, null);
                         }
                     }
                 })
@@ -264,18 +276,16 @@ public class HistoryActivity extends AppCompatActivity {
                 mDb.deleteItem(idValue);
                 refreshHistory();
                 View root = findViewById(R.id.historyRoot);
-                Snackbar.make(root, R.string.deleted_item, Snackbar.LENGTH_LONG)
-                        .setAction(R.string.undo, new View.OnClickListener() {
-                            @Override
-                            public void onClick(View v) {
-                                if (mDb == null) {
-                                    return;
-                                }
-                                mDb.restoreItem(removed);
-                                refreshHistory();
-                            }
-                        })
-                        .show();
+                UndoSnackbar.show(root, new Runnable() {
+                    @Override
+                    public void run() {
+                        if (mDb == null) {
+                            return;
+                        }
+                        mDb.restoreItem(removed);
+                        refreshHistory();
+                    }
+                }, null);
             }
         };
 

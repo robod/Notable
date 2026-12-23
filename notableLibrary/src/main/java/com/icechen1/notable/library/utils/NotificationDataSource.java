@@ -74,16 +74,6 @@ public class NotificationDataSource {
 		}
 	}
 
-	public void updateItem(long rowId, String title, String longtext, String icon) { //TODO FINISH
-		ContentValues args = new ContentValues();
-		args.put(SQLiteHelper.COLUMN_TITLE, title);
-		args.put(SQLiteHelper.COLUMN_LONGTEXT, longtext);
-		args.put(SQLiteHelper.COLUMN_TIME, Calendar.getInstance().getTimeInMillis());
-		args.put(SQLiteHelper.COLUMN_ICON, icon);
-
-		database.update(SQLiteHelper.TABLE_NOTIFS, args, "_id=" + rowId, null);
-	}
-
 	public void setDismissed(long rowId, boolean dismissed) {
 		ContentValues args = new ContentValues();
 		args.put(SQLiteHelper.COLUMN_DISMISSED, dismissed ? 1 : 0);
