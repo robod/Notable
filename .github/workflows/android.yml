@@ -19,16 +19,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Configurar Android SDK
-        uses: android-actions/setup-android@v3
-        with:
-          api-level: 36
-          build-tools: "35.0.0"
-
       - name: Dar permisos a gradlew
         run: chmod +x ./gradlew
 
       - name: Compilar APK de prueba
+        env:
+          ANDROID_HOME: /usr/local/lib/android/sdk
+          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
         run: ./gradlew assembleDebug --stacktrace
 
       - name: Subir APK como artefacto
