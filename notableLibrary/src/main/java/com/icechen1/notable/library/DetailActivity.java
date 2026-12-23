@@ -111,9 +111,15 @@ public class DetailActivity extends FragmentActivity {
 		mToolbar.inflateMenu(R.menu.activity_main);
 
 		NotificationDataSource datasource = new NotificationDataSource(this);
-		datasource.open();
-		item = datasource.getItem(saved_id);
-		datasource.close();
+		try {
+			datasource.open();
+			item = datasource.getItem(saved_id);
+		} finally {
+			datasource.close();
+		}
+		if (item == null) {
+			return;
+		}
 		//Log.i(TAG, item.getLongText());
     	String newLine = System.getProperty("line.separator");
        	String text = item.getTitle();

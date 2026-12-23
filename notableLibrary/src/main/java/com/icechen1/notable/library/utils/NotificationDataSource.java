@@ -54,13 +54,23 @@ public class NotificationDataSource {
 
 		long insertId = database.insert(SQLiteHelper.TABLE_NOTIFS, null,
 				values);
-		Cursor cursor = database.query(SQLiteHelper.TABLE_NOTIFS,
-				allColumns, SQLiteHelper.COLUMN_ID + " = " + insertId, null,
-				null, null, null);
-		cursor.moveToFirst();
-		NotificationItem newNotif = cursorToItem(cursor);
-		cursor.close();
-		return newNotif;
+		if (insertId == -1) {
+			return null;
+		}
+		Cursor cursor = null;
+		try {
+			cursor = database.query(SQLiteHelper.TABLE_NOTIFS,
+					allColumns, SQLiteHelper.COLUMN_ID + " = " + insertId, null,
+					null, null, null);
+			if (cursor == null || !cursor.moveToFirst()) {
+				return null;
+			}
+			return cursorToItem(cursor);
+		} finally {
+			if (cursor != null) {
+				cursor.close();
+			}
+		}
 	}
 
 	public void updateItem(long rowId, String title, String longtext, String icon) { //TODO FINISH
@@ -78,9 +88,10 @@ public class NotificationDataSource {
 		args.put(SQLiteHelper.COLUMN_DISMISSED, dismissed ? 1 : 0);
 		database.update(SQLiteHelper.TABLE_NOTIFS, args, "_id=" + rowId, null);
 
-        //broadcast db change
+        //broadcast db change (only inside this app)
         Intent intent = new Intent();
         intent.setAction("com.icechen1.notable.DATABASE_CHANGED");
+        intent.setPackage(mContext.getPackageName());
         mContext.sendBroadcast(intent);
 	}
 
@@ -102,30 +113,46 @@ public class NotificationDataSource {
 	public List<NotificationItem> getAllItems() {
 		List<NotificationItem> comments = new ArrayList<NotificationItem>();
 
-		Cursor cursor = database.query(SQLiteHelper.TABLE_NOTIFS,
-				allColumns, null, null, null, null, null);
+		Cursor cursor = null;
+		try {
+			cursor = database.query(SQLiteHelper.TABLE_NOTIFS,
+					allColumns, null, null, null, null, null);
 
-		cursor.moveToFirst();
-		while (!cursor.isAfterLast()) {
-			NotificationItem comment = cursorToItem(cursor);
-			comments.add(comment);
-			cursor.moveToNext();
+			if (cursor != null && cursor.moveToFirst()) {
+				while (!cursor.isAfterLast()) {
+					NotificationItem comment = cursorToItem(cursor);
+					if (comment != null) {
+						comments.add(comment);
+					}
+					cursor.moveToNext();
+				}
+			}
+		} finally {
+			// Make sure to close the cursor
+			if (cursor != null) {
+				cursor.close();
+			}
 		}
-		// Make sure to close the cursor
-		cursor.close();
 		return comments;
 	}
 
 
 	public NotificationItem getItem(long id) {
 		//   long id = notif.getID();
-		Cursor cursor = database.query(SQLiteHelper.TABLE_NOTIFS,
-				allColumns, SQLiteHelper.COLUMN_ID + " = " + id, null,
-				null, null, null);
-		cursor.moveToFirst();
-		NotificationItem newNotif = cursorToItem(cursor);
-		cursor.close();
-		return newNotif;
+		Cursor cursor = null;
+		try {
+			cursor = database.query(SQLiteHelper.TABLE_NOTIFS,
+					allColumns, SQLiteHelper.COLUMN_ID + " = " + id, null,
+					null, null, null);
+			if (cursor == null || !cursor.moveToFirst()) {
+				return null;
+			}
+			return cursorToItem(cursor);
+		} finally {
+			if (cursor != null) {
+				cursor.close();
+			}
+		}
 	}
 
 	public Cursor query(){
@@ -135,6 +162,9 @@ public class NotificationDataSource {
 	}
 
 	private NotificationItem cursorToItem(Cursor cursor) {
+		if (cursor == null || cursor.isAfterLast() || cursor.getColumnCount() < 7) {
+			return null;
+		}
 		NotificationItem item = new NotificationItem();
 		try{
 			item.setID(cursor.getInt(0));
