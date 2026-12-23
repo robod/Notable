@@ -61,6 +61,48 @@ public final class NotificationService {
         });
     }
 
+    public static void restoreItemAsync(Context context, final NotificationItem item) {
+        final Context appContext = context.getApplicationContext();
+        EXECUTOR.execute(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    restoreItem(appContext, item);
+                } catch (Throwable t) {
+                    Log.e(TAG, "Error restoring notification", t);
+                }
+            }
+        });
+    }
+
+    private static void restoreItem(Context context, NotificationItem item) {
+        if (item == null) {
+            return;
+        }
+        NotificationDataSource datasource = new NotificationDataSource(context);
+        NotificationItem restored;
+        try {
+            datasource.open();
+            datasource.restoreItem(item);
+            restored = datasource.getItem(item.getID());
+        } finally {
+            datasource.close();
+        }
+        if (restored == null) {
+            restored = item;
+        }
+        long now = Calendar.getInstance().getTimeInMillis();
+        if (restored.getReminderTime() > 0 && restored.getReminderTime() > now) {
+            setUpNextRun(context, restored);
+        }
+        NotificationBuilder build = new NotificationBuilder(context);
+        if (restored.getReminderTime() > 0 && restored.getReminderTime() <= now) {
+            build.buildNotif(restored, true);
+        } else {
+            build.buildNotif(restored, false);
+        }
+    }
+
     public static void restoreAsync(Context context) {
         final Context appContext = context.getApplicationContext();
         EXECUTOR.execute(new Runnable() {

@@ -100,6 +100,27 @@ public class NotificationDataSource {
 		mContext.sendBroadcast(intent);
 	}
 
+	/**
+	 * Puts a deleted or dismissed item back in the database, keeping its id and data.
+	 */
+	public boolean restoreItem(NotificationItem item) {
+		if (item == null) {
+			return false;
+		}
+		ContentValues values = new ContentValues();
+		values.put(SQLiteHelper.COLUMN_ID, item.getID());
+		values.put(SQLiteHelper.COLUMN_TITLE, item.getTitle() == null ? "" : item.getTitle());
+		values.put(SQLiteHelper.COLUMN_LONGTEXT, item.getLongText() == null ? "" : item.getLongText());
+		values.put(SQLiteHelper.COLUMN_TIME, item.getTime());
+		values.put(SQLiteHelper.COLUMN_ICON, item.getIcon() == null ? NotificationItem.CHECKMARK_GRAY : item.getIcon());
+		values.put(SQLiteHelper.COLUMN_REMINDER_TIME, item.getReminderTime());
+		values.put(SQLiteHelper.COLUMN_DISMISSED, item.getDismissed() ? 1 : 0);
+		long rowId = database.insertWithOnConflict(SQLiteHelper.TABLE_NOTIFS, null, values,
+				SQLiteDatabase.CONFLICT_REPLACE);
+		notifyChanged();
+		return rowId != -1;
+	}
+
 	public int deleteDismissed() {
 		int deleted = database.delete(SQLiteHelper.TABLE_NOTIFS,
 				SQLiteHelper.COLUMN_DISMISSED + " = 1", null);
