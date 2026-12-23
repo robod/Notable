@@ -49,29 +49,26 @@ public class NotificationBuilder {
     }
 
     public static void ensureChannel(Context context) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationManager nm =
-                    (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
-                NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
-                        context.getString(R.string.app_name), NotificationManager.IMPORTANCE_HIGH);
-                channel.enableVibration(true);
-                channel.enableLights(true);
-                nm.createNotificationChannel(channel);
-            }
-        }
+        ensureChannel(context, CHANNEL_ID, NotificationManager.IMPORTANCE_HIGH, true);
     }
 
     public static void ensureUndoChannel(Context context) {
+        ensureChannel(context, UNDO_CHANNEL_ID, NotificationManager.IMPORTANCE_LOW, false);
+    }
+
+    private static void ensureChannel(Context context, String channelId, int importance,
+                                      boolean alert) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager nm =
                     (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-            if (nm != null && nm.getNotificationChannel(UNDO_CHANNEL_ID) == null) {
-                NotificationChannel channel = new NotificationChannel(UNDO_CHANNEL_ID,
-                        context.getString(R.string.app_name), NotificationManager.IMPORTANCE_LOW);
-                channel.enableVibration(false);
-                channel.enableLights(false);
-                channel.setSound(null, null);
+            if (nm != null && nm.getNotificationChannel(channelId) == null) {
+                NotificationChannel channel = new NotificationChannel(channelId,
+                        context.getString(R.string.app_name), importance);
+                channel.enableVibration(alert);
+                channel.enableLights(alert);
+                if (!alert) {
+                    channel.setSound(null, null);
+                }
                 nm.createNotificationChannel(channel);
             }
         }
