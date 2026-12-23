@@ -8,12 +8,13 @@ import android.util.Log;
 import com.icechen1.notable.library.NotificationService;
 
 /**
- * Handles notification actions and alarms without starting a background Service.
+ * Handles notification actions and alarm alarms without starting a background Service.
  */
 public class NotificationActionReceiver extends BroadcastReceiver {
 
     public static final String ACTION_DISMISS = "com.icechen1.notable.action.DISMISS";
     public static final String ACTION_ALARM = "com.icechen1.notable.action.ALARM";
+    public static final String ACTION_UNDO = "com.icechen1.notable.action.UNDO";
 
     @Override
     public void onReceive(final Context context, Intent intent) {
@@ -24,15 +25,18 @@ public class NotificationActionReceiver extends BroadcastReceiver {
         final Context appContext = context.getApplicationContext();
         final String action = intent.getAction();
         final int id = intent.getIntExtra("id", -1);
+        final NotificationItem undoItem = ACTION_UNDO.equals(action) ? readItem(intent) : null;
 
         new Thread(new Runnable() {
             @Override
             public void run() {
                 try {
                     if (ACTION_DISMISS.equals(action)) {
-                        NotificationService.dismissSync(appContext, id);
+                        NotificationService.dismissWithUndoSync(appContext, id);
                     } else if (ACTION_ALARM.equals(action)) {
                         NotificationService.createAlarmNotificationSync(appContext, id);
+                    } else if (ACTION_UNDO.equals(action)) {
+                        NotificationService.undoDismissSync(appContext, undoItem);
                     }
                 } catch (Throwable t) {
                     Log.e("NOTABLE", "Error handling notification action", t);
@@ -41,5 +45,21 @@ public class NotificationActionReceiver extends BroadcastReceiver {
                 }
             }
         }).start();
+    }
+
+    private static NotificationItem readItem(Intent intent) {
+        int id = intent.getIntExtra("id", -1);
+        if (id < 0) {
+            return null;
+        }
+        NotificationItem item = new NotificationItem();
+        item.setID(id);
+        item.setTitle(intent.getStringExtra("title"));
+        item.setLongText(intent.getStringExtra("longtext"));
+        item.setIcon(intent.getStringExtra("icon"));
+        item.setTime(intent.getLongExtra("time", 0));
+        item.setReminderTime(intent.getLongExtra("reminder_time", 0));
+        item.setDismissed(false);
+        return item;
     }
 }

@@ -64,6 +64,7 @@
     <string name="no_history">No reminders created yet.</string>
     <string name="deleted_item">Deleted</string>
     <string name="undo">Undo</string>
+    <string name="undo_dismissed">Reminder completed</string>
     <string name="enable_history">Enable History</string>
     <string name="enable_history_summary">Save dismissed notifications in history</string>
     <string name="menu_share">Recommend app</string>

@@ -75,6 +75,10 @@ public final class NotificationService {
         });
     }
 
+    public static void restoreItemSync(Context context, NotificationItem item) {
+        restoreItem(context, item);
+    }
+
     private static void restoreItem(Context context, NotificationItem item) {
         if (item == null) {
             return;
@@ -181,10 +185,67 @@ public final class NotificationService {
         }
     }
 
+    /**
+     * Dismisses a reminder and shows an undo notification in the notification shade.
+     */
+    public static void dismissWithUndoSync(Context context, int id) {
+        if (id < 0) {
+            return;
+        }
+        NotificationItem item;
+        NotificationDataSource datasource = new NotificationDataSource(context);
+        try {
+            datasource.open();
+            item = datasource.getItem(id);
+        } finally {
+            datasource.close();
+        }
+        dismissSync(context, id);
+        if (item != null) {
+            item.setDismissed(false);
+            new NotificationBuilder(context).buildUndoNotif(item);
+        }
+    }
+
+    /**
+     * Undoes a dismissal made from the notification shade.
+     */
+    public static void undoDismissSync(Context context, NotificationItem item) {
+        if (item == null) {
+            return;
+        }
+        new NotificationBuilder(context).cancelUndoNotif();
+        NotificationDataSource datasource = new NotificationDataSource(context);
+        try {
+            datasource.open();
+            datasource.restoreItem(item);
+        } finally {
+            datasource.close();
+        }
+        NotificationItem restored = item;
+        datasource = new NotificationDataSource(context);
+        try {
+            datasource.open();
+            NotificationItem fromDb = datasource.getItem(item.getID());
+            if (fromDb != null) {
+                restored = fromDb;
+            }
+        } finally {
+            datasource.close();
+        }
+        long now = Calendar.getInstance().getTimeInMillis();
+        if (restored.getReminderTime() > 0 && restored.getReminderTime() > now) {
+            setUpNextRun(context, restored);
+        }
+        new NotificationBuilder(context).buildNotif(restored,
+                restored.getReminderTime() > 0 && restored.getReminderTime() <= now);
+    }
+
     public static void dismissSync(Context context, int id) {
         if (id < 0) {
             return;
         }
+        new NotificationBuilder(context).cancelUndoNotif();
         NotificationDataSource datasource = new NotificationDataSource(context);
         try {
             datasource.open();
