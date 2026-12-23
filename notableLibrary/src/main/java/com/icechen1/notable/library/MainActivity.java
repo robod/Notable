@@ -13,8 +13,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.preference.PreferenceManager;
+import android.provider.Settings;
 import android.speech.RecognizerIntent;
 import android.support.v4.app.FragmentActivity;
+import android.support.v7.app.AlertDialog;
 import android.support.v4.app.RemoteInput;
 import android.support.v7.widget.Toolbar;
 import android.text.Editable;
@@ -114,13 +116,10 @@ public class MainActivity
 	@Override
 	public void onResume(){
 		super.onResume();
-        Intent intent = new Intent(this, com.icechen1.notable.library.NotificationService_.class);
-        Bundle bundle = new Bundle();
-        bundle.putString("action", "boot");
-        intent.putExtras(bundle);
-        startService(intent);
+        // Only refresh the quick add shortcut. Do not rebuild all notifications on every resume.
+        NotificationService.refreshQuickAddAsync(this);
 
-		MenuItem historyItem = mToolbar.getMenu().findItem(R.id.menu_history);
+		MenuItem historyItem = mToolbar == null ? null : mToolbar.getMenu().findItem(R.id.menu_history);
 		if(historyItem != null) {
 			if(!PreferenceManager.getDefaultSharedPreferences(this).getBoolean("enable_history", true)){
                 historyItem.setVisible(false);
@@ -230,25 +229,29 @@ public class MainActivity
     	final EditText editText = (EditText) findViewById(R.id.entryText);
     	String newLine = System.getProperty("line.separator");
        	
-       	String final_text = item.getTitle();
-		if (!item.getLongText().equals(""))
+       			String final_text = item.getTitle() == null ? "" : item.getTitle();
+		if (item.getLongText() != null && !item.getLongText().equals("")) {
 			final_text += newLine + item.getLongText();
-       	
+		}
+
     	editText.setText(final_text);
 		
   		resetBkg();
   		icon = item.getIcon();
+  		if (icon == null) {
+  			icon = NotificationItem.CHECKMARK_GRAY;
+  		}
   		
-		if(icon.equals(NotificationItem.CHECKMARK_GRAY)) {
+		if(NotificationItem.CHECKMARK_GRAY.equals(icon)) {
 	  		checkmarkGray.setSelected(true);
 		}
-		if(icon.equals(NotificationItem.CHECKMARK_ORANGE)) {
+		if(NotificationItem.CHECKMARK_ORANGE.equals(icon)) {
 			checkmarkOrange.setSelected(true);
 		}
-		if(icon.equals(NotificationItem.CHECKMARK_RED)) {
+		if(NotificationItem.CHECKMARK_RED.equals(icon)) {
 			checkmarkRed.setSelected(true);
 		}
-		if(icon.equals(NotificationItem.CHECKMARK_GREEN)) {
+		if(NotificationItem.CHECKMARK_GREEN.equals(icon)) {
 			checkmarkGreen.setSelected(true);
 		}
 
@@ -293,12 +296,11 @@ public class MainActivity
     	else
     		longText = "";
 
-        Intent Intent = new Intent(this, com.icechen1.notable.library.NotificationService_.class);
         Bundle mBundle = new Bundle();
        // Bundle extras = Intent.getExtras();
         mBundle.putString("action", "add");
         mBundle.putString("title", firstLine);
-        mBundle.putString("icon", icon);
+        mBundle.putString("icon", icon == null ? NotificationItem.CHECKMARK_GRAY : icon);
         mBundle.putString("longtext", longText);
         /*
         if(reminderTime!=null){
@@ -314,8 +316,7 @@ public class MainActivity
             mBundle.putLong("reminder_time",reminderCalendar.getTimeInMillis());
         }
 		
-        Intent.putExtras(mBundle);
-        startService(Intent);
+        NotificationService.addAsync(this, mBundle);
     }
 
     public void addBtn(View v) {
@@ -477,13 +478,67 @@ public class MainActivity
       }
       @Override
       protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        if (requestCode == VOICE_RECOGNITION_REQUEST_CODE && resultCode == RESULT_OK) {
+        if (requestCode == VOICE_RECOGNITION_REQUEST_CODE && resultCode == RESULT_OK && data != null) {
           ArrayList<String> matches = data
               .getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+          if (matches == null || matches.isEmpty()) {
+            return;
+          }
           EditText editText = (EditText) findViewById(R.id.entryText);
           String firstMatch  = matches.get(0);
           editText.setText(firstMatch);
       }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode != NOTIFICATION_PERMISSION_REQUEST_CODE) {
+            return;
+        }
+        boolean granted = grantResults != null && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+        if (!granted) {
+            showNotificationsDisabledDialog();
+        }
+    }
+
+    private void showNotificationsDisabledDialog() {
+        if (isFinishing() || (Build.VERSION.SDK_INT >= 17 && isDestroyed())) {
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.notification_permission_title)
+                .setMessage(R.string.notification_permission_message)
+                .setPositiveButton(R.string.notification_permission_settings, new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        openNotificationSettings();
+                    }
+                })
+                .setNegativeButton(R.string.notification_permission_later, null)
+                .show();
+    }
+
+    private void openNotificationSettings() {
+        Intent intent = null;
+        if (Build.VERSION.SDK_INT >= 26) {
+            intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+            intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        }
+        try {
+            if (intent == null) {
+                throw new IllegalStateException("No notification settings screen");
+            }
+            startActivity(intent);
+        } catch (Exception e) {
+            try {
+                startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName())));
+            } catch (Exception ignored) {
+                Log.w(TAG, "Could not open notification settings", ignored);
+            }
+        }
     }
 
 //    @Click
