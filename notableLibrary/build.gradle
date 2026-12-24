@@ -1,8 +1,5 @@
 apply plugin: 'com.android.library'
 apply plugin: 'kotlin-android'
-def AAVersion = '4.8.0'
-
-def manifest = projectDir.toString() + "/src/main/AndroidManifest.xml"
 
 android {
     compileSdkVersion 36
@@ -10,14 +7,6 @@ android {
         minSdkVersion 14
         targetSdkVersion 36
         multiDexEnabled true
-        javaCompileOptions {
-            annotationProcessorOptions {
-                arguments = [
-                        "androidManifestFile": manifest,
-                        "resourcePackageName": 'com.icechen1.notable.library',
-                ]
-            }
-        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -34,9 +23,6 @@ android {
 }
 
 dependencies {
-    annotationProcessor "org.androidannotations:androidannotations:$AAVersion"
-
-    api "org.androidannotations:androidannotations-api:$AAVersion"
     api 'androidx.multidex:multidex:2.0.1'
     api 'androidx.appcompat:appcompat:1.6.1'
     api 'androidx.core:core:1.10.1'
