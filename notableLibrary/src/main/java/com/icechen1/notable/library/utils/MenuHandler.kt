@@ -15,7 +15,11 @@ import com.icechen1.notable.library.R
 object MenuHandler {
 
     fun handle(activity: Activity, item: MenuItem): Boolean {
-        when (item.itemId) {
+        return handle(activity, item.itemId)
+    }
+
+    fun handle(activity: Activity, itemId: Int): Boolean {
+        when (itemId) {
             R.id.menu_settings -> {
                 val settings = Intent(activity, PreferencesActivity::class.java)
                 settings.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
