@@ -3,7 +3,6 @@ package com.icechen1.notable.library.utils
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
-import android.view.MenuItem
 
 import com.icechen1.notable.library.HistoryActivity
 import com.icechen1.notable.library.PreferencesActivity
@@ -13,10 +12,6 @@ import com.icechen1.notable.library.R
  * Handles the menu items shared by the main screen and the detail screen.
  */
 object MenuHandler {
-
-    fun handle(activity: Activity, item: MenuItem): Boolean {
-        return handle(activity, item.itemId)
-    }
 
     fun handle(activity: Activity, itemId: Int): Boolean {
         when (itemId) {
