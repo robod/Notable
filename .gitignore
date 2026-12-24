@@ -8,4 +8,7 @@
 /.idea/
 *.iml
 *.keystore
+*.jks
+/signing/
+keystore.properties
 /*/build/*/
