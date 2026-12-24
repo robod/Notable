@@ -10,7 +10,6 @@ import com.icechen1.notable.library.R
  */
 object UndoSnackbar {
 
-    @JvmStatic
     fun show(root: View, onUndo: Runnable?, onTimeout: Runnable?) {
         val undone = booleanArrayOf(false)
         Snackbar.make(root, R.string.deleted_item, Snackbar.LENGTH_LONG)

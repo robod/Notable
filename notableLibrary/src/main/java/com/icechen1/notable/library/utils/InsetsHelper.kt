@@ -15,7 +15,6 @@ object InsetsHelper {
     /**
      * Adds padding equal to the system bar sizes to the given root view.
      */
-    @JvmStatic
     fun applyPadding(root: View?) {
         if (root == null || Build.VERSION.SDK_INT < 35) {
             return

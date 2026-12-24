@@ -12,8 +12,6 @@ object BackupHelper {
 
     private const val VERSION = 1
 
-    @JvmStatic
-    @Throws(Exception::class)
     fun exportJson(context: Context): String {
         val datasource = NotificationDataSource(context)
         val items: List<NotificationItem>
@@ -26,18 +24,15 @@ object BackupHelper {
 
         val array = JSONArray()
         for (item in items) {
-            if (item == null) {
-                continue
-            }
             val obj = JSONObject()
-            obj.put("id", item.getID())
-            obj.put("title", item.getTitle() ?: "")
-            obj.put("longtext", item.getLongText() ?: "")
-            obj.put("time", item.getTime())
-            obj.put("icon", item.getIcon() ?: NotificationItem.CHECKMARK_GRAY)
-            obj.put("reminder", item.getReminderTime())
-            obj.put("dismissed", item.getDismissed())
-            obj.put("pinned", item.getPinned())
+            obj.put("id", item.id)
+            obj.put("title", item.title ?: "")
+            obj.put("longtext", item.longText ?: "")
+            obj.put("time", item.time)
+            obj.put("icon", item.icon ?: NotificationItem.CHECKMARK_GRAY)
+            obj.put("reminder", item.reminderTime)
+            obj.put("dismissed", item.dismissed)
+            obj.put("pinned", item.pinned)
             array.put(obj)
         }
 
@@ -47,8 +42,6 @@ object BackupHelper {
         return root.toString()
     }
 
-    @JvmStatic
-    @Throws(Exception::class)
     fun importJson(context: Context, json: String): Int {
         val root = JSONObject(json)
         val array = root.optJSONArray("items") ?: throw Exception("Invalid backup file")
@@ -60,15 +53,15 @@ object BackupHelper {
             for (i in 0 until array.length()) {
                 val obj = array.optJSONObject(i) ?: continue
                 val item = NotificationItem()
-                item.setID(obj.optInt("id", 0))
-                item.setTitle(obj.optString("title", ""))
-                item.setLongText(obj.optString("longtext", ""))
-                item.setTime(obj.optLong("time", System.currentTimeMillis()))
-                item.setIcon(obj.optString("icon", NotificationItem.CHECKMARK_GRAY))
-                item.setReminderTime(obj.optLong("reminder", 0))
-                item.setDismissed(obj.optBoolean("dismissed", false))
-                item.setPinned(obj.optBoolean("pinned", false))
-                if (item.getID() > 0 && datasource.restoreItem(item)) {
+                item.id = obj.optInt("id", 0)
+                item.title = obj.optString("title", "")
+                item.longText = obj.optString("longtext", "")
+                item.time = obj.optLong("time", System.currentTimeMillis())
+                item.icon = obj.optString("icon", NotificationItem.CHECKMARK_GRAY)
+                item.reminderTime = obj.optLong("reminder", 0)
+                item.dismissed = obj.optBoolean("dismissed", false)
+                item.pinned = obj.optBoolean("pinned", false)
+                if (item.id > 0 && datasource.restoreItem(item)) {
                     imported++
                 }
             }

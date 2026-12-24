@@ -8,12 +8,6 @@ import com.icechen1.notable.library.utils.NotificationItem
 
 class DeskClockExtension : DashClockExtension() {
 
-    companion object {
-        private const val TAG = "NotableExtension"
-
-        const val PREF_NAME = "pref_name"
-    }
-
     override fun onInitialize(b: Boolean) {
         setUpdateWhenScreenOn(true)
     }
@@ -27,13 +21,13 @@ class DeskClockExtension : DashClockExtension() {
         val sb = StringBuilder()
         var count = 0
         for (i in notif) {
-            if (i == null || i.getDismissed()) {
+            if (i.dismissed) {
                 continue // do not show dismissed reminders
             }
             if (count > 0) {
                 sb.append("\n")
             }
-            sb.append(i.getTitle() ?: "")
+            sb.append(i.title ?: "")
             count++
         }
 

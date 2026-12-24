@@ -11,7 +11,6 @@ import com.icechen1.notable.library.R
  */
 object DynamicColorsHelper {
 
-    @JvmStatic
     fun apply(activity: Activity, darkTheme: Boolean) {
         if (Build.VERSION.SDK_INT < 31) {
             return

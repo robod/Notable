@@ -24,13 +24,13 @@ class NotificationActionReceiver : BroadcastReceiver() {
                 return null
             }
             val item = NotificationItem()
-            item.setID(id)
-            item.setTitle(intent.getStringExtra("title"))
-            item.setLongText(intent.getStringExtra("longtext"))
-            item.setIcon(intent.getStringExtra("icon"))
-            item.setTime(intent.getLongExtra("time", 0))
-            item.setReminderTime(intent.getLongExtra("reminder_time", 0))
-            item.setDismissed(false)
+            item.id = id
+            item.title = intent.getStringExtra("title")
+            item.longText = intent.getStringExtra("longtext")
+            item.icon = intent.getStringExtra("icon")
+            item.time = intent.getLongExtra("time", 0)
+            item.reminderTime = intent.getLongExtra("reminder_time", 0)
+            item.dismissed = false
             return item
         }
     }
@@ -47,14 +47,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
         Thread {
             try {
-                if (ACTION_DISMISS == action) {
-                    NotificationService.dismissWithUndoSync(appContext, id)
-                } else if (ACTION_ALARM == action) {
-                    NotificationService.createAlarmNotificationSync(appContext, id)
-                } else if (ACTION_UNDO == action) {
-                    NotificationService.undoDismissSync(appContext, undoItem)
-                } else if (ACTION_REFRESH_QUICKADD == action) {
-                    NotificationService.refreshQuickAdd(appContext)
+                when (action) {
+                    ACTION_DISMISS -> NotificationService.dismissWithUndoSync(appContext, id)
+                    ACTION_ALARM -> NotificationService.createAlarmNotificationSync(appContext, id)
+                    ACTION_UNDO -> NotificationService.undoDismissSync(appContext, undoItem)
+                    ACTION_REFRESH_QUICKADD -> NotificationService.refreshQuickAdd(appContext)
                 }
             } catch (t: Throwable) {
                 Log.e("NOTABLE", "Error handling notification action", t)
