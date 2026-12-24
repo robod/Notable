@@ -20,17 +20,14 @@ import humanize.Humanize.naturalTime
 import java.util.Date
 
 class NotificationAdapter(private val mContext: Context, cursor: Cursor) :
-    CursorRecyclerViewAdapter<RecyclerView.ViewHolder, Cursor>(mContext, cursor) {
+    CursorRecyclerViewAdapter<RecyclerView.ViewHolder, Cursor>(cursor) {
 
     private var mSelectedColor: Int = 0
-    private var mRestoreListener: RestoreListener? = null
+
+    var restoreListener: RestoreListener? = null
 
     interface RestoreListener {
         fun onRestore(id: Int)
-    }
-
-    fun setRestoreListener(listener: RestoreListener?) {
-        mRestoreListener = listener
     }
 
     inner class ViewHolder(itemView: View) : RecyclerView.ViewHolder(itemView) {
@@ -44,26 +41,22 @@ class NotificationAdapter(private val mContext: Context, cursor: Cursor) :
         val mLayout: RelativeLayout = itemView.findViewById(R.id.layout)
         val mIcon: ImageView = itemView.findViewById(R.id.icon)
 
-        @JvmField
         var mId: Int? = null
-
-        @JvmField
         var mDismissed: Boolean? = null
     }
 
     init {
         val themes: Resources.Theme = mContext.theme
         val storedValueInTheme = TypedValue()
-        if (themes.resolveAttribute(R.attr.selected, storedValueInTheme, true)) {
-            mSelectedColor = storedValueInTheme.data
+        mSelectedColor = if (themes.resolveAttribute(R.attr.selected, storedValueInTheme, true)) {
+            storedValueInTheme.data
         } else {
-            mSelectedColor = Color.LTGRAY
+            Color.LTGRAY
         }
     }
 
-    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, cursor: Cursor) {
-        val vh = holder as ViewHolder
-        val position = cursor.position
+    override fun onBindViewHolder(viewHolder: RecyclerView.ViewHolder, cursor: Cursor) {
+        val vh = viewHolder as ViewHolder
         val id = cursor.getInt(0)
         val dismissed = cursor.getInt(6) == 1
         val pinned = cursor.getInt(7) == 1
@@ -100,7 +93,7 @@ class NotificationAdapter(private val mContext: Context, cursor: Cursor) :
             vh.mLayout.setOnClickListener(null)
             vh.mRestore.visibility = View.VISIBLE
             vh.mRestore.setOnClickListener {
-                mRestoreListener?.onRestore(id)
+                restoreListener?.onRestore(id)
             }
         } else {
             vh.mRestore.visibility = View.GONE
@@ -120,9 +113,5 @@ class NotificationAdapter(private val mContext: Context, cursor: Cursor) :
         val view = LayoutInflater.from(parent.context)
             .inflate(R.layout.row_notification_item, parent, false)
         return ViewHolder(view)
-    }
-
-    fun refreshCursor(c: Cursor) {
-        changeCursor(c)
     }
 }

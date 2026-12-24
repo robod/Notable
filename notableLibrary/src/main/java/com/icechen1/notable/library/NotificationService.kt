@@ -38,21 +38,18 @@ object NotificationService {
         }
     }
 
-    @JvmStatic
     fun addAsync(context: Context, action: Bundle?) {
         runAsync(context, "Error adding notification") { appContext ->
             addSync(appContext, action)
         }
     }
 
-    @JvmStatic
     fun dismissAsync(context: Context, id: Int) {
         runAsync(context, "Error dismissing notification") { appContext ->
             dismissSync(appContext, id)
         }
     }
 
-    @JvmStatic
     fun restoreItemAsync(context: Context, item: NotificationItem?) {
         runAsync(context, "Error restoring notification") { appContext ->
             restoreItem(appContext, item)
@@ -64,42 +61,34 @@ object NotificationService {
             return
         }
         val datasource = NotificationDataSource(context)
-        var restored: NotificationItem? = null
-        try {
+        val restored: NotificationItem? = try {
             datasource.open()
             datasource.restoreItem(item)
-            restored = datasource.getItem(item.getID().toLong())
+            datasource.getItem(item.id.toLong())
         } finally {
             datasource.close()
         }
         val restoredItem = restored ?: item
         val now = Calendar.getInstance().timeInMillis
-        if (restoredItem.getReminderTime() > 0 && restoredItem.getReminderTime() > now) {
+        val reminderTime = restoredItem.reminderTime
+        if (reminderTime > 0 && reminderTime > now) {
             setUpNextRun(context, restoredItem)
         }
-        val build = NotificationBuilder(context)
-        if (restoredItem.getReminderTime() > 0 && restoredItem.getReminderTime() <= now) {
-            build.buildNotif(restoredItem, true)
-        } else {
-            build.buildNotif(restoredItem, false)
-        }
+        NotificationBuilder(context).buildNotif(restoredItem, reminderTime > 0 && reminderTime <= now)
     }
 
-    @JvmStatic
     fun restoreAsync(context: Context) {
         runAsync(context, "Error restoring notifications") { appContext ->
             restoreNotifications(appContext)
         }
     }
 
-    @JvmStatic
     fun refreshQuickAddAsync(context: Context) {
         runAsync(context, "Error updating quick add notification") { appContext ->
             refreshQuickAdd(appContext)
         }
     }
 
-    @JvmStatic
     fun refreshQuickAdd(context: Context) {
         if (PreferenceManager.getDefaultSharedPreferences(context).getBoolean("shortcut", true)) {
             NotificationBuilder(context).buildShortCutNotif()
@@ -116,7 +105,6 @@ object NotificationService {
         }
     }
 
-    @JvmStatic
     fun addSync(context: Context, action: Bundle?) {
         if (action == null) {
             return
@@ -167,7 +155,6 @@ object NotificationService {
     /**
      * Dismisses a reminder and shows an undo notification in the notification shade.
      */
-    @JvmStatic
     fun dismissWithUndoSync(context: Context, id: Int) {
         if (id < 0) {
             return
@@ -182,7 +169,7 @@ object NotificationService {
         }
         dismissSync(context, id)
         if (item != null) {
-            item.setDismissed(false)
+            item.dismissed = false
             NotificationBuilder(context).buildUndoNotif(item)
         }
     }
@@ -190,7 +177,6 @@ object NotificationService {
     /**
      * Undoes a dismissal made from the notification shade.
      */
-    @JvmStatic
     fun undoDismissSync(context: Context, item: NotificationItem?) {
         if (item == null) {
             return
@@ -199,7 +185,6 @@ object NotificationService {
         restoreItem(context, item)
     }
 
-    @JvmStatic
     fun dismissSync(context: Context, id: Int) {
         if (id < 0) {
             return
@@ -225,7 +210,6 @@ object NotificationService {
         NotificationBuilder.updateSummary(context)
     }
 
-    @JvmStatic
     fun createAlarmNotificationSync(context: Context, id: Int) {
         val notificationManager =
             context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
@@ -263,27 +247,26 @@ object NotificationService {
             try {
                 if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
                     // No exact alarm permission: use an inexact alarm instead of crashing
-                    am.set(AlarmManager.RTC_WAKEUP, notif.getReminderTime(), pendingIntent)
+                    am.set(AlarmManager.RTC_WAKEUP, notif.reminderTime, pendingIntent)
                 } else {
-                    am.setExact(AlarmManager.RTC_WAKEUP, notif.getReminderTime(), pendingIntent)
+                    am.setExact(AlarmManager.RTC_WAKEUP, notif.reminderTime, pendingIntent)
                 }
             } catch (e: SecurityException) {
                 Log.w(TAG, "Exact alarm not allowed, using inexact alarm", e)
-                am.set(AlarmManager.RTC_WAKEUP, notif.getReminderTime(), pendingIntent)
+                am.set(AlarmManager.RTC_WAKEUP, notif.reminderTime, pendingIntent)
             }
         } else {
-            am.set(AlarmManager.RTC_WAKEUP, notif.getReminderTime(), pendingIntent)
+            am.set(AlarmManager.RTC_WAKEUP, notif.reminderTime, pendingIntent)
         }
 
-        Log.d(TAG, "Created alarm at: " + notif.getReminderTime())
-        Log.d(TAG, "with id: " + notif.id)
+        Log.d(TAG, "Created alarm at: ${notif.reminderTime}")
+        Log.d(TAG, "with id: ${notif.id}")
     }
 
     /**
      * Recreates all pending notifications and alarms. Runs synchronously, so call it
      * from a worker thread or through restoreAsync().
      */
-    @JvmStatic
     fun restoreNotifications(context: Context) {
         Log.d(TAG, "Notable Booting")
         val datasource = NotificationDataSource(context)
@@ -297,13 +280,13 @@ object NotificationService {
 
         val build = NotificationBuilder(context)
         for (i in notif) {
-            if (i == null || i.getDismissed()) {
+            if (i.dismissed) {
                 continue // do not recreate dismissed ones
             }
 
-            if (i.getReminderTime() > 0) {
+            if (i.reminderTime > 0) {
                 // (Re)Create the alarms
-                if (i.getReminderTime() > Calendar.getInstance().timeInMillis) {
+                if (i.reminderTime > Calendar.getInstance().timeInMillis) {
                     setUpNextRun(context, i)
                 } else {
                     build.buildNotif(i, true)

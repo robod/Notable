@@ -49,19 +49,18 @@ class NotificationDataSource(context: Context) {
         if (insertId == -1L) {
             return null
         }
-        var cursor: Cursor? = null
+        val cursor = database!!.query(
+            SQLiteHelper.TABLE_NOTIFS,
+            allColumns, SQLiteHelper.COLUMN_ID + " = " + insertId, null,
+            null, null, null
+        )
         try {
-            cursor = database!!.query(
-                SQLiteHelper.TABLE_NOTIFS,
-                allColumns, SQLiteHelper.COLUMN_ID + " = " + insertId, null,
-                null, null, null
-            )
-            if (cursor == null || !cursor.moveToFirst()) {
+            if (!cursor.moveToFirst()) {
                 return null
             }
             return cursorToItem(cursor)
         } finally {
-            cursor?.close()
+            cursor.close()
         }
     }
 
@@ -97,14 +96,14 @@ class NotificationDataSource(context: Context) {
             return false
         }
         val values = ContentValues()
-        values.put(SQLiteHelper.COLUMN_ID, item.getID())
-        values.put(SQLiteHelper.COLUMN_TITLE, item.getTitle() ?: "")
-        values.put(SQLiteHelper.COLUMN_LONGTEXT, item.getLongText() ?: "")
-        values.put(SQLiteHelper.COLUMN_TIME, item.getTime())
-        values.put(SQLiteHelper.COLUMN_ICON, item.getIcon() ?: NotificationItem.CHECKMARK_GRAY)
-        values.put(SQLiteHelper.COLUMN_REMINDER_TIME, item.getReminderTime())
-        values.put(SQLiteHelper.COLUMN_DISMISSED, if (item.getDismissed()) 1 else 0)
-        values.put(SQLiteHelper.COLUMN_PINNED, if (item.getPinned()) 1 else 0)
+        values.put(SQLiteHelper.COLUMN_ID, item.id)
+        values.put(SQLiteHelper.COLUMN_TITLE, item.title ?: "")
+        values.put(SQLiteHelper.COLUMN_LONGTEXT, item.longText ?: "")
+        values.put(SQLiteHelper.COLUMN_TIME, item.time)
+        values.put(SQLiteHelper.COLUMN_ICON, item.icon ?: NotificationItem.CHECKMARK_GRAY)
+        values.put(SQLiteHelper.COLUMN_REMINDER_TIME, item.reminderTime)
+        values.put(SQLiteHelper.COLUMN_DISMISSED, if (item.dismissed) 1 else 0)
+        values.put(SQLiteHelper.COLUMN_PINNED, if (item.pinned) 1 else 0)
         val rowId = database!!.insertWithOnConflict(
             SQLiteHelper.TABLE_NOTIFS, null, values,
             SQLiteDatabase.CONFLICT_REPLACE
@@ -125,12 +124,13 @@ class NotificationDataSource(context: Context) {
     fun countDismissed(): Int {
         var cursor: Cursor? = null
         try {
-            cursor = database!!.rawQuery(
+            val query = database!!.rawQuery(
                 "SELECT COUNT(*) FROM " + SQLiteHelper.TABLE_NOTIFS +
                     " WHERE " + SQLiteHelper.COLUMN_DISMISSED + " = 1", null
             )
-            if (cursor != null && cursor.moveToFirst()) {
-                return cursor.getInt(0)
+            cursor = query
+            if (query.moveToFirst()) {
+                return query.getInt(0)
             }
             return 0
         } catch (e: Exception) {
@@ -141,69 +141,60 @@ class NotificationDataSource(context: Context) {
         }
     }
 
-    fun deleteItem(notif: NotificationItem) {
-        val id = notif.getID()
-        println("Notification deleted with id: $id")
-        database!!.delete(SQLiteHelper.TABLE_NOTIFS, SQLiteHelper.COLUMN_ID + " = " + id, null)
-    }
-
     fun deleteItem(id: Int) {
-        println("Notification deleted with id: $id")
         database!!.delete(SQLiteHelper.TABLE_NOTIFS, SQLiteHelper.COLUMN_ID + " = " + id, null)
     }
 
     fun getAllItems(): List<NotificationItem> {
-        val comments = ArrayList<NotificationItem>()
+        val items = ArrayList<NotificationItem>()
 
         var cursor: Cursor? = null
         try {
-            cursor = database!!.query(
+            val query = database!!.query(
                 SQLiteHelper.TABLE_NOTIFS,
                 allColumns, null, null, null, null,
                 SQLiteHelper.COLUMN_PINNED + " DESC, " + SQLiteHelper.COLUMN_TIME + " DESC"
             )
+            cursor = query
 
-            if (cursor != null && cursor.moveToFirst()) {
-                while (!cursor.isAfterLast) {
-                    val comment = cursorToItem(cursor)
-                    if (comment != null) {
-                        comments.add(comment)
+            if (query.moveToFirst()) {
+                while (!query.isAfterLast) {
+                    val item = cursorToItem(query)
+                    if (item != null) {
+                        items.add(item)
                     }
-                    cursor.moveToNext()
+                    query.moveToNext()
                 }
             }
         } finally {
             // Make sure to close the cursor
             cursor?.close()
         }
-        return comments
+        return items
     }
 
     fun getItem(id: Long): NotificationItem? {
         var cursor: Cursor? = null
         try {
-            cursor = database!!.query(
+            val query = database!!.query(
                 SQLiteHelper.TABLE_NOTIFS,
                 allColumns, SQLiteHelper.COLUMN_ID + " = " + id, null,
                 null, null, null
             )
-            if (cursor == null || !cursor.moveToFirst()) {
+            cursor = query
+            if (!query.moveToFirst()) {
                 return null
             }
-            return cursorToItem(cursor)
+            return cursorToItem(query)
         } finally {
             cursor?.close()
         }
     }
 
-    fun query(filter: String?): Cursor {
-        return query(filter, false)
-    }
-
     fun query(filter: String?, groupByColor: Boolean): Cursor {
         var selection: String? = null
         var selectionArgs: Array<String>? = null
-        if (filter != null && filter.isNotEmpty()) {
+        if (!filter.isNullOrEmpty()) {
             val like = "%$filter%"
             selection = "(" + SQLiteHelper.COLUMN_TITLE + " LIKE ? OR " +
                 SQLiteHelper.COLUMN_LONGTEXT + " LIKE ?)"
@@ -227,20 +218,20 @@ class NotificationDataSource(context: Context) {
         )
     }
 
-    private fun cursorToItem(cursor: Cursor?): NotificationItem? {
-        if (cursor == null || cursor.isAfterLast || cursor.columnCount < 8) {
+    private fun cursorToItem(cursor: Cursor): NotificationItem? {
+        if (cursor.isAfterLast || cursor.columnCount < 8) {
             return null
         }
         val item = NotificationItem()
         try {
-            item.setID(cursor.getInt(0))
-            item.setTitle(cursor.getString(1))
-            item.setLongText(cursor.getString(2))
-            item.setTime(cursor.getLong(3))
-            item.setIcon(cursor.getString(4))
-            item.setReminderTime(cursor.getLong(5))
-            item.setDismissed(cursor.getInt(6) == 1)
-            item.setPinned(cursor.getInt(7) == 1)
+            item.id = cursor.getInt(0)
+            item.title = cursor.getString(1)
+            item.longText = cursor.getString(2)
+            item.time = cursor.getLong(3)
+            item.icon = cursor.getString(4)
+            item.reminderTime = cursor.getLong(5)
+            item.dismissed = cursor.getInt(6) == 1
+            item.pinned = cursor.getInt(7) == 1
         } catch (e: Exception) {
             Log.e("NOTABLE", "Error with database cursor!")
             return null
@@ -253,7 +244,7 @@ class NotificationDataSource(context: Context) {
         setDismissed(id.toLong(), true)
     }
 
-    internal class SQLiteHelper(context: Context) :
+    private class SQLiteHelper(context: Context) :
         SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
         companion object {
@@ -306,13 +297,12 @@ class NotificationDataSource(context: Context) {
         private fun hasColumn(db: SQLiteDatabase, table: String, column: String): Boolean {
             var cursor: Cursor? = null
             try {
-                cursor = db.rawQuery("PRAGMA table_info($table)", null)
-                if (cursor != null) {
-                    val nameIndex = cursor.getColumnIndex("name")
-                    while (cursor.moveToNext()) {
-                        if (nameIndex != -1 && column == cursor.getString(nameIndex)) {
-                            return true
-                        }
+                val query = db.rawQuery("PRAGMA table_info($table)", null)
+                cursor = query
+                val nameIndex = query.getColumnIndex("name")
+                while (query.moveToNext()) {
+                    if (nameIndex != -1 && column == query.getString(nameIndex)) {
+                        return true
                     }
                 }
                 return false

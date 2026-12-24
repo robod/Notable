@@ -16,7 +16,6 @@ package com.icechen1.notable.library.utils
  *
  */
 
-import android.content.Context
 import android.database.Cursor
 import android.database.DataSetObserver
 import androidx.recyclerview.widget.RecyclerView
@@ -26,37 +25,30 @@ import androidx.recyclerview.widget.RecyclerView
  */
 
 abstract class CursorRecyclerViewAdapter<VH : RecyclerView.ViewHolder, C : Cursor>(
-    context: Context, cursor: C?
+    cursor: C?
 ) : RecyclerView.Adapter<VH>() {
-
-    private val mContext: Context = context
 
     private var mCursor: C? = cursor
 
     private var mDataValid: Boolean = cursor != null
 
-    private var mRowIdColumn: Int = if (mDataValid) findRowIdColumn(mCursor) else -1
+    private var mRowIdColumn: Int = if (cursor != null) findRowIdColumn(cursor) else -1
 
-    private val mDataSetObserver: DataSetObserver = NotifyingDataSetObserver()
+    private val mDataSetObserver = NotifyingDataSetObserver()
 
     init {
-        mCursor?.registerDataSetObserver(mDataSetObserver)
-    }
-
-    fun getCursor(): C? {
-        return mCursor
+        cursor?.registerDataSetObserver(mDataSetObserver)
     }
 
     override fun getItemCount(): Int {
-        if (mDataValid && mCursor != null) {
-            return mCursor!!.count
-        }
-        return 0
+        val cursor = mCursor
+        return if (mDataValid && cursor != null) cursor.count else 0
     }
 
     override fun getItemId(position: Int): Long {
-        if (mDataValid && mCursor != null && mRowIdColumn != -1 && mCursor!!.moveToPosition(position)) {
-            return mCursor!!.getLong(mRowIdColumn)
+        val cursor = mCursor
+        if (mDataValid && cursor != null && mRowIdColumn != -1 && cursor.moveToPosition(position)) {
+            return cursor.getLong(mRowIdColumn)
         }
         return 0
     }
@@ -71,10 +63,11 @@ abstract class CursorRecyclerViewAdapter<VH : RecyclerView.ViewHolder, C : Curso
         if (!mDataValid) {
             throw IllegalStateException("this should only be called when the cursor is valid")
         }
-        if (!mCursor!!.moveToPosition(position)) {
+        val cursor = mCursor!!
+        if (!cursor.moveToPosition(position)) {
             throw IllegalStateException("couldn't move cursor to position $position")
         }
-        onBindViewHolder(viewHolder, mCursor!!)
+        onBindViewHolder(viewHolder, cursor)
     }
 
     /**
@@ -95,23 +88,17 @@ abstract class CursorRecyclerViewAdapter<VH : RecyclerView.ViewHolder, C : Curso
             return null
         }
         val oldCursor = mCursor
-        if (oldCursor != null && mDataSetObserver != null) {
-            oldCursor.unregisterDataSetObserver(mDataSetObserver)
-        }
+        oldCursor?.unregisterDataSetObserver(mDataSetObserver)
         mCursor = newCursor
-        if (mCursor != null) {
-            if (mDataSetObserver != null) {
-                mCursor!!.registerDataSetObserver(mDataSetObserver)
-            }
+        if (newCursor != null) {
+            newCursor.registerDataSetObserver(mDataSetObserver)
             mRowIdColumn = findRowIdColumn(newCursor)
             mDataValid = true
-            notifyDataSetChanged()
         } else {
             mRowIdColumn = -1
             mDataValid = false
-            notifyDataSetChanged()
-            // There is no notifyDataSetInvalidated() method in RecyclerView.Adapter
         }
+        notifyDataSetChanged()
         return oldCursor
     }
 
@@ -126,20 +113,14 @@ abstract class CursorRecyclerViewAdapter<VH : RecyclerView.ViewHolder, C : Curso
             super.onInvalidated()
             mDataValid = false
             notifyDataSetChanged()
-            // There is no notifyDataSetInvalidated() method in RecyclerView.Adapter
         }
     }
 
-    companion object {
-        private fun findRowIdColumn(cursor: Cursor?): Int {
-            if (cursor == null) {
-                return -1
-            }
-            var index = cursor.getColumnIndex("_id")
-            if (index == -1) {
-                index = cursor.getColumnIndex("id")
-            }
-            return index
+    private fun findRowIdColumn(cursor: Cursor): Int {
+        var index = cursor.getColumnIndex("_id")
+        if (index == -1) {
+            index = cursor.getColumnIndex("id")
         }
+        return index
     }
 }
