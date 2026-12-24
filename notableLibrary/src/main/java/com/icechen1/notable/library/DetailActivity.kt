@@ -49,19 +49,18 @@ class DetailActivity : FragmentActivity() {
             return
         }
         pinItem.isVisible = true
-        pinItem.setTitle(if (current.getPinned()) R.string.unpin_reminder else R.string.pin_reminder)
+        pinItem.setTitle(if (current.pinned) R.string.unpin_reminder else R.string.pin_reminder)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         if (item.itemId == R.id.menu_pin) {
             val current = this.item
             if (current != null) {
-                val pinned = !current.getPinned()
-                current.setPinned(pinned)
+                current.pinned = !current.pinned
                 val datasource = NotificationDataSource(this)
                 try {
                     datasource.open()
-                    datasource.setPinned(current.getID().toLong(), pinned)
+                    datasource.setPinned(current.id.toLong(), current.pinned)
                 } finally {
                     datasource.close()
                 }
@@ -86,9 +85,9 @@ class DetailActivity : FragmentActivity() {
         setContentView(R.layout.activity_confirm)
         notifText = findViewById(R.id.notifText)
         alarmText = findViewById(R.id.alarmText)
-        findViewById<View>(R.id.notifText).setOnLongClickListener { v ->
-            val text = (v as TextView).text
-            if (text == null || text.isEmpty()) {
+        notifText.setOnLongClickListener {
+            val text = notifText.text
+            if (text.isEmpty()) {
                 return@setOnLongClickListener false
             }
             val clipboard = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager
@@ -97,15 +96,8 @@ class DetailActivity : FragmentActivity() {
             Toast.makeText(this@DetailActivity, R.string.copied, Toast.LENGTH_SHORT).show()
             true
         }
-        // Check if we are editing...
-        val saved = intent.extras
 
-        // EDIT NOTIF
-        saved_id = try {
-            saved?.getInt("id", -1) ?: -1
-        } catch (e: Exception) {
-            -1
-        }
+        saved_id = intent.extras?.getInt("id", -1) ?: -1
 
         if (saved_id != -1) {
             updateFields()
@@ -116,18 +108,12 @@ class DetailActivity : FragmentActivity() {
 
     private fun updateFields() {
         // Toolbar setup
-        mToolbar = findViewById(R.id.toolbar)
-        mToolbar!!.setTitle(resources.getString(R.string.app_name))
-        mToolbar!!.setTitleTextColor(Color.WHITE)
-        // Set an OnMenuItemClickListener to handle menu item clicks
-        mToolbar!!.setOnMenuItemClickListener(object : Toolbar.OnMenuItemClickListener {
-            override fun onMenuItemClick(item: MenuItem): Boolean {
-                return onOptionsItemSelected(item)
-            }
-        })
-
-        // Inflate a menu to be displayed in the toolbar
-        mToolbar!!.inflateMenu(R.menu.activity_main)
+        val toolbar = findViewById<Toolbar>(R.id.toolbar)
+        mToolbar = toolbar
+        toolbar.setTitle(resources.getString(R.string.app_name))
+        toolbar.setTitleTextColor(Color.WHITE)
+        toolbar.setOnMenuItemClickListener { item -> onOptionsItemSelected(item) }
+        toolbar.inflateMenu(R.menu.activity_main)
 
         val datasource = NotificationDataSource(this)
         item = try {
@@ -138,21 +124,16 @@ class DetailActivity : FragmentActivity() {
         }
         val current = item ?: return
         val newLine = System.getProperty("line.separator")
-        val text = current.getTitle() ?: ""
-        var text_long: String? = null
-        if (current.getLongText() != null && current.getLongText() != "Notable" && current.getLongText() != "") {
-            text_long = current.getLongText()
-        }
-        val final_text = if (text_long != null) text + newLine + text_long else text
-
-        notifText.text = final_text
+        val text = current.title ?: ""
+        val longText = current.longText?.takeIf { it.isNotEmpty() && it != "Notable" }
+        notifText.text = if (longText != null) text + newLine + longText else text
 
         // Add links
         Linkify.addLinks(notifText, Linkify.ALL)
 
         alarmText.text = resources.getText(R.string.no_alarm)
         // check if there is an alarm
-        val time = current.getReminderTime()
+        val time = current.reminderTime
         if (time > 0) {
             val alarmtime = DateFormat.getLongDateFormat(this).format(time) + " " +
                 DateFormat.getTimeFormat(this).format(time)
@@ -177,7 +158,7 @@ class DetailActivity : FragmentActivity() {
         val j = Intent(this, MainActivity::class.java)
 
         val jBundle = Bundle()
-        jBundle.putInt("id", current.getID())
+        jBundle.putInt("id", current.id)
         j.putExtras(jBundle)
         startActivity(j)
         finish()
@@ -195,7 +176,7 @@ class DetailActivity : FragmentActivity() {
             return
         }
         donePending = true
-        NotificationService.dismissAsync(this, current.getID())
+        NotificationService.dismissAsync(this, current.id)
         val root = findViewById<View>(android.R.id.content)
         UndoSnackbar.show(
             root,

@@ -18,7 +18,6 @@ import android.text.TextWatcher
 import android.util.Log
 import android.view.MenuItem
 import android.view.View
-import android.view.View.OnClickListener
 import android.view.View.OnLongClickListener
 import android.view.WindowManager.LayoutParams
 import android.widget.EditText
@@ -35,7 +34,7 @@ import com.icechen1.notable.library.utils.NotificationDataSource
 import com.icechen1.notable.library.utils.NotificationItem
 import java.util.ArrayList
 
-open class MainActivity : FragmentActivity(), OnClickListener {
+open class MainActivity : FragmentActivity() {
 
     companion object {
         private const val TAG = "NOTABLE"
@@ -75,14 +74,7 @@ open class MainActivity : FragmentActivity(), OnClickListener {
 
         setContentView(R.layout.activity_main)
         // Check if we are editing...
-        val saved = intent.extras
-
-        // EDIT NOTIF
-        savedId = try {
-            saved?.getInt("id", -1) ?: -1
-        } catch (e: Exception) {
-            -1
-        }
+        savedId = intent.extras?.getInt("id", -1) ?: -1
 
         // RECEIVER INTENT
         val action = intent.action
@@ -141,7 +133,7 @@ open class MainActivity : FragmentActivity(), OnClickListener {
 
     private fun autoSaveNote(sharedText: String) {
         shareInfo = sharedText
-        shareFields(shareInfo!!)
+        shareFields(sharedText)
         icon = NotificationItem.CHECKMARK_GRAY
         addBtn(null)
     }
@@ -165,35 +157,22 @@ open class MainActivity : FragmentActivity(), OnClickListener {
         val editText = findViewById<EditText>(R.id.entryText)
         val newLine = System.getProperty("line.separator")
 
-        var final_text = item.getTitle() ?: ""
-        if (item.getLongText() != null && item.getLongText() !== "") {
-            final_text += newLine + item.getLongText()
+        var final_text = item.title ?: ""
+        val longText = item.longText
+        if (!longText.isNullOrEmpty()) {
+            final_text += newLine + longText
         }
 
         editText.setText(final_text)
 
-        resetBkg()
-        icon = item.getIcon()
-        if (icon == null) {
-            icon = NotificationItem.CHECKMARK_GRAY
-        }
-
-        if (NotificationItem.CHECKMARK_GRAY == icon) {
-            checkmarkGray.isSelected = true
-        }
-        if (NotificationItem.CHECKMARK_ORANGE == icon) {
-            checkmarkOrange.isSelected = true
-        }
-        if (NotificationItem.CHECKMARK_RED == icon) {
-            checkmarkRed.isSelected = true
-        }
-        if (NotificationItem.CHECKMARK_GREEN == icon) {
-            checkmarkGreen.isSelected = true
-        }
+        icon = item.icon ?: NotificationItem.CHECKMARK_GRAY
+        checkmarkGray.isSelected = icon == NotificationItem.CHECKMARK_GRAY
+        checkmarkOrange.isSelected = icon == NotificationItem.CHECKMARK_ORANGE
+        checkmarkRed.isSelected = icon == NotificationItem.CHECKMARK_RED
+        checkmarkGreen.isSelected = icon == NotificationItem.CHECKMARK_GREEN
     }
 
     private fun saveNotification() {
-        // Prepare intent which is triggered if the notification is selected
         val editText = findViewById<EditText>(R.id.entryText)
 
         val inputText = editText.text.toString()
@@ -203,14 +182,8 @@ open class MainActivity : FragmentActivity(), OnClickListener {
 
         Log.d(TAG, firstLine)
 
-        val longText: String
-        if (shareInfo != null) {
-            longText = shareInfo!!
-        } else if (lineBreakPos != -1) {
-            longText = inputText.substring(lineBreakPos + 1)
-        } else {
-            longText = ""
-        }
+        val shared = shareInfo
+        val longText = shared ?: if (lineBreakPos != -1) inputText.substring(lineBreakPos + 1) else ""
 
         val mBundle = Bundle()
         mBundle.putString("action", "add")
@@ -260,22 +233,13 @@ open class MainActivity : FragmentActivity(), OnClickListener {
         checkmarkRed.setOnClickListener { checkmark_red() }
 
         // Toolbar setup
-        mToolbar = findViewById(R.id.toolbar)
-        mToolbar!!.setTitle(resources.getString(R.string.app_name))
-        mToolbar!!.setTitleTextColor(Color.WHITE)
-        // Set an OnMenuItemClickListener to handle menu item clicks
-        mToolbar!!.setOnMenuItemClickListener(object : Toolbar.OnMenuItemClickListener {
-            override fun onMenuItemClick(item: MenuItem): Boolean {
-                return onOptionsItemSelected(item)
-            }
-        })
-
-        // Inflate a menu to be displayed in the toolbar
-        mToolbar!!.inflateMenu(R.menu.activity_main)
-        val pinItem = mToolbar!!.menu.findItem(R.id.menu_pin)
-        if (pinItem != null) {
-            pinItem.isVisible = false
-        }
+        val toolbar = findViewById<Toolbar>(R.id.toolbar)
+        mToolbar = toolbar
+        toolbar.setTitle(resources.getString(R.string.app_name))
+        toolbar.setTitleTextColor(Color.WHITE)
+        toolbar.setOnMenuItemClickListener { item -> onOptionsItemSelected(item) }
+        toolbar.inflateMenu(R.menu.activity_main)
+        toolbar.menu.findItem(R.id.menu_pin)?.isVisible = false
 
         addBtn.isEnabled = false
         addBtn.isClickable = false
@@ -285,29 +249,27 @@ open class MainActivity : FragmentActivity(), OnClickListener {
         editText.requestFocus()
         window.setSoftInputMode(LayoutParams.SOFT_INPUT_STATE_VISIBLE)
 
-        var theme = R.style.TransAppTheme
-        if (PreferenceManager.getDefaultSharedPreferences(this).getBoolean("dark_theme", false)) {
-            theme = R.style.TransDarkAppTheme
-        }
+        val darkTheme = PreferenceManager.getDefaultSharedPreferences(this)
+            .getBoolean("dark_theme", false)
+        val theme = if (darkTheme) R.style.TransDarkAppTheme else R.style.TransAppTheme
 
         val a: TypedArray = getTheme().obtainStyledAttributes(theme, intArrayOf(R.attr.ic_send))
         val sendResourceId = a.getResourceId(0, 0)
+        a.recycle()
 
         val b: TypedArray = getTheme().obtainStyledAttributes(theme, intArrayOf(R.attr.ic_send_disabled))
         val disabledResourceId = b.getResourceId(0, 0)
+        b.recycle()
+
         editText.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
-                if (editText.length() > 0) {
-                    addBtn.setImageDrawable(resources.getDrawable(sendResourceId))
-                    addBtn.isEnabled = true
-                    addBtn.isClickable = true
-                    voiceBtn.visibility = View.GONE
-                } else {
-                    addBtn.setImageDrawable(resources.getDrawable(disabledResourceId))
-                    addBtn.isEnabled = false
-                    addBtn.isClickable = false
-                    voiceBtn.visibility = View.VISIBLE
-                }
+                val hasText = editText.length() > 0
+                addBtn.setImageDrawable(
+                    resources.getDrawable(if (hasText) sendResourceId else disabledResourceId)
+                )
+                addBtn.isEnabled = hasText
+                addBtn.isClickable = hasText
+                voiceBtn.visibility = if (hasText) View.GONE else View.VISIBLE
             }
 
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
@@ -361,8 +323,7 @@ open class MainActivity : FragmentActivity(), OnClickListener {
                 return
             }
             val editText = findViewById<EditText>(R.id.entryText)
-            val firstMatch = matches[0]
-            editText.setText(firstMatch)
+            editText.setText(matches[0])
         }
     }
 
@@ -450,8 +411,5 @@ open class MainActivity : FragmentActivity(), OnClickListener {
         checkmarkGreen.isSelected = false
         checkmarkOrange.isSelected = false
         checkmarkRed.isSelected = false
-    }
-
-    override fun onClick(v: View) {
     }
 }
