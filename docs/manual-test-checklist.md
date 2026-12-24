@@ -37,6 +37,7 @@ Usar en un dispositivo o emulador con Android 13 o más nuevo (por el permiso de
 ## Ajustes
 - [ ] Cambiar el tema oscuro (en la variante Pro) y reiniciar la pantalla. Se aplica.
 - [ ] Cambiar el idioma de la app en Android 13+. Se aplica.
+- [ ] En la variante Pro, cambiar el sonido de notificación y probar una alarma. Suena el sonido elegido (o silencio).
 - [ ] Exportar copia de seguridad JSON. Se crea el archivo.
 - [ ] Importar copia de seguridad JSON. Se restauran los elementos y se muestra el contador.
 

@@ -2,6 +2,8 @@
 
 Objetivo: pasar las pantallas de XML a Jetpack Compose sin cambiar el comportamiento. Cada fase deja la app compilando y en verde en CI. Las pantallas se migran de una en una.
 
+Estado: fases 0 a 5 completas en la rama `compose-migration`. Falta la prueba manual en un dispositivo (ver `docs/manual-test-checklist.md` y `docs/compose-migration-report.md`).
+
 Estado de partida (rama `modernize`, commit `463a42c`):
 
 - Kotlin 1.9.24, AGP 8.5.2, Gradle 8.7, `compileSdk`/`targetSdk` 36, `minSdk` 14.
@@ -21,7 +23,7 @@ Reglas para todas las fases:
 
 ---
 
-## Fase 0. Preparación del build (sin cambios de pantalla)
+## Fase 0. Preparación del build (sin cambios de pantalla) — hecha
 
 **Paso 0.1 — Rama y base**
 - Crear la rama `compose-migration` desde `modernize`.
@@ -41,7 +43,7 @@ Reglas para todas las fases:
 
 ---
 
-## Fase 1. `DetailActivity` (la pantalla más sencilla)
+## Fase 1. `DetailActivity` (la pantalla más sencilla) — hecha
 
 Es la pantalla con menos estado: un texto, la hora de la alarma y tres botones.
 
@@ -59,7 +61,7 @@ Es la pantalla con menos estado: un texto, la hora de la alarma y tres botones.
 
 ---
 
-## Fase 2. `MainActivity` (pantalla de alta)
+## Fase 2. `MainActivity` (pantalla de alta) — hecha
 
 - Pantalla Compose: barra con menú (historial), selector de color con los 4 iconos y su estado seleccionado, campo de texto multilínea, botón de voz, botón de añadir que se activa al escribir, long-press para guardar sin cerrar.
 - Mantener: textos y pistas actuales, guardar al compartir (`ACTION_SEND`), teclado automático, permiso de notificaciones en Android 13+ con su diálogo, y la extensión de la variante Pro.
@@ -68,7 +70,7 @@ Es la pantalla con menos estado: un texto, la hora de la alarma y tres botones.
 
 ---
 
-## Fase 3. `HistoryActivity` (historial)
+## Fase 3. `HistoryActivity` (historial) — hecha
 
 - Barra Compose con menú: agrupar por color (con marca) y borrar historial (visible si hay descartados).
 - Campo de búsqueda, lista con el mismo orden y filtro, vista vacía con los mismos textos.
@@ -79,7 +81,7 @@ Es la pantalla con menos estado: un texto, la hora de la alarma y tres botones.
 
 ---
 
-## Fase 4. `PreferencesActivity` (ajustes)
+## Fase 4. `PreferencesActivity` (ajustes) — hecha
 
 Es la más delicada porque usa `MaterialPreferenceLibrary` con preferencias XML.
 
@@ -94,7 +96,7 @@ Es la más delicada porque usa `MaterialPreferenceLibrary` con preferencias XML.
 
 ---
 
-## Fase 5. Limpieza y verificación final
+## Fase 5. Limpieza y verificación final — hecha
 
 - Quitar layouts XML y recursos que ya no se usen.
 - Revisar `proguard-rules.txt`: las reglas de `onClick` por XML dejan de hacer falta cuando no queden vistas XML; la regla del modelo y las de librerías se mantienen.
