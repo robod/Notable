@@ -1,5 +1,7 @@
 package com.icechen1.notable.library;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
@@ -12,9 +14,11 @@ import android.text.util.Linkify;
 import android.view.MenuItem;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.icechen1.notable.library.utils.DynamicColorsHelper;
 import com.icechen1.notable.library.utils.MenuHandler;
+import com.icechen1.notable.library.utils.NotificationBuilder;
 import com.icechen1.notable.library.utils.NotificationDataSource;
 import com.icechen1.notable.library.utils.NotificationItem;
 import com.icechen1.notable.library.utils.UndoSnackbar;
@@ -50,10 +54,43 @@ public class DetailActivity extends FragmentActivity {
 		} else {
             historyItem.setVisible(true);
         }
+		updatePinMenu();
+	}
+
+	private void updatePinMenu() {
+		if (mToolbar == null) {
+			return;
+		}
+		MenuItem pinItem = mToolbar.getMenu().findItem(R.id.menu_pin);
+		if (pinItem == null) {
+			return;
+		}
+		if (item == null) {
+			pinItem.setVisible(false);
+			return;
+		}
+		pinItem.setVisible(true);
+		pinItem.setTitle(item.getPinned() ? R.string.unpin_reminder : R.string.pin_reminder);
 	}
 
 	@Override
 	public boolean onOptionsItemSelected(MenuItem item) {
+		if (item.getItemId() == R.id.menu_pin) {
+			if (this.item != null) {
+				boolean pinned = !this.item.getPinned();
+				this.item.setPinned(pinned);
+				NotificationDataSource datasource = new NotificationDataSource(this);
+				try {
+					datasource.open();
+					datasource.setPinned(this.item.getID(), pinned);
+				} finally {
+					datasource.close();
+				}
+				NotificationBuilder.updateSummary(this);
+				updatePinMenu();
+			}
+			return true;
+		}
 		if (MenuHandler.handle(this, item)) {
 			return true;
 		}
@@ -68,6 +105,24 @@ public class DetailActivity extends FragmentActivity {
 		}
 		DynamicColorsHelper.apply(this, darkTheme);
 		setContentView(R.layout.activity_confirm);
+		findViewById(R.id.notifText).setOnLongClickListener(new View.OnLongClickListener() {
+			@Override
+			public boolean onLongClick(View v) {
+				CharSequence text = ((TextView) v).getText();
+				if (text == null || text.length() == 0) {
+					return false;
+				}
+				ClipboardManager clipboard =
+						(ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+				if (clipboard == null) {
+					return false;
+				}
+				clipboard.setPrimaryClip(
+						ClipData.newPlainText(getString(R.string.app_name), text));
+				Toast.makeText(DetailActivity.this, R.string.copied, Toast.LENGTH_SHORT).show();
+				return true;
+			}
+		});
 		//Check if we are editing...
 		Bundle saved = getIntent().getExtras();		
 		
@@ -145,6 +200,7 @@ public class DetailActivity extends FragmentActivity {
     	finish();
     }
     public void menuBtn(View v){
+    	opts:
     	openOptionsMenu();
     }
     
