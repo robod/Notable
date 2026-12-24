@@ -29,6 +29,19 @@
     <string name="add_long">Add a reminder</string>
     <string name="quickadd_channel_name">Quick add</string>
     <string name="restore">Restore</string>
+    <string name="pin_reminder">Pin to top</string>
+    <string name="unpin_reminder">Unpin</string>
+    <string name="pinned_label">Pinned</string>
+    <string name="copied">Copied to clipboard</string>
+    <string name="backup_category">Backup</string>
+    <string name="export_backup">Export backup</string>
+    <string name="export_backup_summary">Save all reminders and history to a file</string>
+    <string name="import_backup">Import backup</string>
+    <string name="import_backup_summary">Restore reminders and history from a file</string>
+    <string name="export_done">Backup saved</string>
+    <string name="export_error">Could not save the backup</string>
+    <string name="import_done">Imported %1$d reminders</string>
+    <string name="import_error">Could not read the backup</string>
     <string name="dismiss_reminder">Dismiss reminder</string>
     <string name="hide_expandable_options">Show expandable buttons</string>
     <string name="hide_expadable_description">(Android 4.1+) Show actions when a notification is expanded</string>
@@ -64,6 +77,9 @@
     <string name="menu_history">History</string>
     <string name="not_set">Not Set</string>
     <string name="no_history">No reminders created yet.</string>
+    <string name="no_results">No reminders found.</string>
+    <string name="search_hint">Search reminders</string>
+    <string name="group_by_color">Group by color</string>
     <string name="deleted_item">Deleted</string>
     <string name="undo">Undo</string>
     <string name="undo_dismissed">Reminder completed</string>
@@ -79,4 +95,8 @@
     <string name="notification_permission_message">Notable needs notification permission to show your reminders. Your reminders are saved, but they will not be shown until you allow notifications in settings.</string>
     <string name="notification_permission_settings">Open settings</string>
     <string name="notification_permission_later">Later</string>
+    <string name="app_language">App language</string>
+    <string name="app_language_summary">Language used by the app. Does not change the phone language.</string>
+    <string name="app_language_unsupported">Requires Android 13 or newer</string>
+    <string name="language_system">System default</string>
 </resources>
