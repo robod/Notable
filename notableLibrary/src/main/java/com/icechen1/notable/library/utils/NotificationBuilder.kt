@@ -44,37 +44,28 @@ class NotificationBuilder(private val cxt: Context) {
         // Key for the string that's delivered in the action's intent
         const val KEY_NEW_NOTIFICATION = "key_new_notificaiton"
 
-        @JvmStatic
         fun ensureChannel(context: Context) {
-            ensureChannel(context, CHANNEL_ID, NotificationManager.IMPORTANCE_HIGH, true)
+            ensureChannel(context, CHANNEL_ID, R.string.app_name, NotificationManager.IMPORTANCE_HIGH, true)
         }
 
-        @JvmStatic
         fun ensureUndoChannel(context: Context) {
-            ensureChannel(context, UNDO_CHANNEL_ID, NotificationManager.IMPORTANCE_LOW, false)
+            ensureChannel(context, UNDO_CHANNEL_ID, R.string.app_name, NotificationManager.IMPORTANCE_LOW, false)
         }
 
-        @JvmStatic
-        fun ensureQuickAddChannel(context: Context) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-                if (nm != null && nm.getNotificationChannel(QUICKADD_CHANNEL_ID) == null) {
-                    val channel = NotificationChannel(
-                        QUICKADD_CHANNEL_ID,
-                        context.getString(R.string.quickadd_channel_name),
-                        NotificationManager.IMPORTANCE_LOW
-                    )
-                    channel.setSound(null, null)
-                    channel.enableVibration(false)
-                    channel.setShowBadge(false)
-                    nm.createNotificationChannel(channel)
-                }
-            }
+        private fun ensureQuickAddChannel(context: Context) {
+            ensureChannel(
+                context,
+                QUICKADD_CHANNEL_ID,
+                R.string.quickadd_channel_name,
+                NotificationManager.IMPORTANCE_LOW,
+                false
+            )
         }
 
         private fun ensureChannel(
             context: Context,
             channelId: String,
+            nameRes: Int,
             importance: Int,
             alert: Boolean
         ) {
@@ -83,7 +74,7 @@ class NotificationBuilder(private val cxt: Context) {
                 if (nm != null && nm.getNotificationChannel(channelId) == null) {
                     val channel = NotificationChannel(
                         channelId,
-                        context.getString(R.string.app_name),
+                        context.getString(nameRes),
                         importance
                     )
                     channel.enableVibration(alert)
@@ -105,7 +96,6 @@ class NotificationBuilder(private val cxt: Context) {
             return true
         }
 
-        @JvmStatic
         /**
          * Shows one group summary notification with the active reminders, or removes it
          * when there are none left.
@@ -135,13 +125,13 @@ class NotificationBuilder(private val cxt: Context) {
             var count = 0
             val lines = ArrayList<String>()
             for (item in items) {
-                if (item == null || item.getDismissed()) {
+                if (item.dismissed) {
                     continue
                 }
                 count++
                 if (lines.size < SUMMARY_MAX_LINES) {
-                    val title = item.getTitle()
-                    lines.add(if (title == null || title.isEmpty()) NOTABLE else title)
+                    val title = item.title
+                    lines.add(if (title.isNullOrEmpty()) NOTABLE else title)
                 }
             }
 
@@ -191,9 +181,9 @@ class NotificationBuilder(private val cxt: Context) {
     }
 
     @SuppressLint("MissingPermission")
-    fun buildShortCutNotif(): Boolean {
+    fun buildShortCutNotif() {
         if (!canPostNotifications(cxt)) {
-            return false
+            return
         }
         ensureQuickAddChannel(cxt)
         val icon: Bitmap = BitmapFactory.decodeResource(cxt.resources, R.drawable.ic_checkmark_blue)
@@ -267,33 +257,32 @@ class NotificationBuilder(private val cxt: Context) {
         noti.flags = noti.flags or Notification.FLAG_NO_CLEAR
 
         notificationManager.notify(-1, noti)
-        return false
     }
 
     /**
      * Shows a short notification with an Undo action after a reminder is swiped away.
      */
     @SuppressLint("NewApi", "MissingPermission")
-    fun buildUndoNotif(item: NotificationItem?): Boolean {
+    fun buildUndoNotif(item: NotificationItem?) {
         if (item == null || !canPostNotifications(cxt)) {
-            return false
+            return
         }
         ensureUndoChannel(cxt)
 
         val undo = Intent(cxt, NotificationActionReceiver::class.java)
         undo.action = NotificationActionReceiver.ACTION_UNDO
-        undo.putExtra("id", item.getID())
-        undo.putExtra("title", item.getTitle())
-        undo.putExtra("longtext", item.getLongText())
-        undo.putExtra("icon", item.getIcon())
-        undo.putExtra("time", item.getTime())
-        undo.putExtra("reminder_time", item.getReminderTime())
+        undo.putExtra("id", item.id)
+        undo.putExtra("title", item.title)
+        undo.putExtra("longtext", item.longText)
+        undo.putExtra("icon", item.icon)
+        undo.putExtra("time", item.time)
+        undo.putExtra("reminder_time", item.reminderTime)
         val undoIntent = PendingIntent.getBroadcast(
             cxt, UNDO_NOTIFICATION_ID, undo,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val title = item.getTitle() ?: ""
+        val title = item.title ?: ""
         val builder = NotificationCompat.Builder(cxt, UNDO_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_status_icon)
             .setContentTitle(cxt.getString(R.string.undo_dismissed))
@@ -306,7 +295,6 @@ class NotificationBuilder(private val cxt: Context) {
             builder.setTimeoutAfter(UNDO_TIMEOUT_MS)
         }
         NotificationManagerCompat.from(cxt).notify(UNDO_NOTIFICATION_ID, builder.build())
-        return true
     }
 
     fun cancelUndoNotif() {
@@ -316,39 +304,31 @@ class NotificationBuilder(private val cxt: Context) {
     /**
      * Builds a notification and shows it
      * @param item object
-     * @return true if successful
      */
     @SuppressLint("NewApi", "MissingPermission")
-    fun buildNotif(item: NotificationItem?, isAlarm: Boolean): Boolean {
+    fun buildNotif(item: NotificationItem?, isAlarm: Boolean) {
         if (item == null || !canPostNotifications(cxt)) {
-            return false
+            return
         }
 
-        Log.i(NOTABLE, "Building id: " + item.getID())
+        Log.i(NOTABLE, "Building id: " + item.id)
 
         val smallicon = R.drawable.ic_stat_status_icon
-        var iconId = R.drawable.ic_checkmark_gray
-        val iconName = item.getIcon()
-        if (NotificationItem.CHECKMARK_ORANGE == iconName) {
-            iconId = R.drawable.ic_checkmark_orange
-        } else if (NotificationItem.CHECKMARK_RED == iconName) {
-            iconId = R.drawable.ic_checkmark_red
-        } else if (NotificationItem.CHECKMARK_GREEN == iconName) {
-            iconId = R.drawable.ic_checkmark_green
+        val iconId = when (item.icon) {
+            NotificationItem.CHECKMARK_ORANGE -> R.drawable.ic_checkmark_orange
+            NotificationItem.CHECKMARK_RED -> R.drawable.ic_checkmark_red
+            NotificationItem.CHECKMARK_GREEN -> R.drawable.ic_checkmark_green
+            else -> R.drawable.ic_checkmark_gray
         }
         val icon: Bitmap = BitmapFactory.decodeResource(cxt.resources, iconId)
 
-        val titleText = item.getTitle() ?: ""
-        val rawLongText = item.getLongText() ?: ""
+        val titleText = item.title ?: ""
+        val rawLongText = item.longText ?: ""
 
         val input = rawLongText.split("\n")
-        var secondLine: String
+        var secondLine = ""
         var tickerText = titleText
-        if (input.isEmpty()) {
-            secondLine = ""
-        } else if (input.size < 2 && input[0].length < 2) {
-            secondLine = ""
-        } else {
+        if (input.size >= 2 || input[0].length >= 2) {
             secondLine = input[0]
             tickerText += " : " + secondLine
         }
@@ -356,10 +336,10 @@ class NotificationBuilder(private val cxt: Context) {
             secondLine += "..."
         }
         var longtext = rawLongText
-        if (item.getReminderTime() > 0) {
+        if (item.reminderTime > 0) {
             // write the reminder time
-            val alarmString = "\n" + DateFormat.getLongDateFormat(cxt).format(item.getReminderTime()) + " " +
-                DateFormat.getTimeFormat(cxt).format(item.getReminderTime())
+            val alarmString = "\n" + DateFormat.getLongDateFormat(cxt).format(item.reminderTime) + " " +
+                DateFormat.getTimeFormat(cxt).format(item.reminderTime)
             secondLine += alarmString
             longtext += alarmString
         }
@@ -369,45 +349,37 @@ class NotificationBuilder(private val cxt: Context) {
 
         val j = Intent(cxt, MainActivity::class.java)
         val jBundle = Bundle()
-        jBundle.putInt("id", item.getID())
+        jBundle.putInt("id", item.id)
         j.putExtras(jBundle)
         val jIntent = PendingIntent.getActivity(
-            cxt, item.getID(), j,
+            cxt, item.id, j,
             PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         // INTENT TO DISMISS: sent to a BroadcastReceiver, so no background Service is needed
         val s = Intent(cxt, NotificationActionReceiver::class.java)
         s.action = NotificationActionReceiver.ACTION_DISMISS
-        s.putExtra("id", item.getID())
+        s.putExtra("id", item.id)
         val spIntent = PendingIntent.getBroadcast(
-            cxt, item.getID(), s,
+            cxt, item.id, s,
             PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
         // CREATE THE INTENT WHEN THE NOTIFICATION IS CLICKED
-        val pIntent: PendingIntent
-        val onClickActionValue = prefs.getString("onClickAction", "2")
-        val onClickAction = try {
-            Integer.parseInt(onClickActionValue)
-        } catch (e: Exception) {
-            2
-        }
-        when (onClickAction) {
+        val onClickAction = prefs.getString("onClickAction", "2")?.toIntOrNull() ?: 2
+        val pIntent: PendingIntent = when (onClickAction) {
             2 -> { // detail
                 val i = Intent(cxt, DetailActivity::class.java)
                 val iBundle = Bundle()
-                iBundle.putInt("id", item.getID())
+                iBundle.putInt("id", item.id)
                 i.putExtras(iBundle)
-                pIntent = PendingIntent.getActivity(
-                    cxt, item.getID(), i,
+                PendingIntent.getActivity(
+                    cxt, item.id, i,
                     PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             }
-            3 -> // edit
-                pIntent = jIntent
-            else -> // dismiss
-                pIntent = spIntent
+            3 -> jIntent // edit
+            else -> spIntent // dismiss
         }
 
         // build the title
@@ -426,7 +398,7 @@ class NotificationBuilder(private val cxt: Context) {
             .setStyle(NotificationCompat.BigTextStyle().bigText(longtext))
             .setTicker(tickerText)
             .setPriority(Notification.PRIORITY_HIGH)
-            .setWhen(item.getTime())
+            .setWhen(item.time)
             .setDeleteIntent(spIntent)
             .setVisibility(
                 if (prefs.getBoolean("show_on_lock_screen", false))
@@ -452,23 +424,16 @@ class NotificationBuilder(private val cxt: Context) {
         val noti: Notification = builder.build()
         noti.deleteIntent = spIntent
 
-        if ("low" == prefs.getString("priority", "normal")) {
-            try {
-                if (Build.VERSION.SDK_INT > 15) {
-                    noti.priority = Notification.PRIORITY_LOW
-                }
-            } catch (e: Exception) {
-                Log.w(NOTABLE, "Could not set low priority", e)
-            }
+        val priority = when (prefs.getString("priority", "normal")) {
+            "low" -> Notification.PRIORITY_LOW
+            "min" -> Notification.PRIORITY_MIN
+            else -> null
         }
-
-        if ("min" == prefs.getString("priority", "normal")) {
+        if (priority != null && Build.VERSION.SDK_INT > 15) {
             try {
-                if (Build.VERSION.SDK_INT > 15) {
-                    noti.priority = Notification.PRIORITY_MIN
-                }
+                noti.priority = priority
             } catch (e: Exception) {
-                Log.w(NOTABLE, "Could not set min priority", e)
+                Log.w(NOTABLE, "Could not set notification priority", e)
             }
         }
 
@@ -499,10 +464,8 @@ class NotificationBuilder(private val cxt: Context) {
             noti.flags = noti.flags or Notification.FLAG_ONGOING_EVENT
             noti.flags = noti.flags or Notification.FLAG_NO_CLEAR
         }
-        notificationManager.notify(item.getID(), noti)
+        notificationManager.notify(item.id, noti)
 
         updateSummary(cxt)
-        return true
     }
-
 }

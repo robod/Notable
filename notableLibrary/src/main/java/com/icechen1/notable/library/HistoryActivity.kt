@@ -39,10 +39,8 @@ class HistoryActivity : AppCompatActivity() {
     private var mDb: NotificationDataSource? = null
     private var mEmptyView: View? = null
     private var mClearHistoryItem: MenuItem? = null
-    private var mSearchBox: EditText? = null
     private var mFilter = ""
     private var mGroupByColor = false
-    private var mGroupItem: MenuItem? = null
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -71,23 +69,21 @@ class HistoryActivity : AppCompatActivity() {
         setSupportActionBar(toolbar)
         toolbar.inflateMenu(R.menu.menu_history)
         mClearHistoryItem = toolbar.menu.findItem(R.id.menu_clear_history)
-        mGroupItem = toolbar.menu.findItem(R.id.menu_group_color)
-        mGroupItem?.isChecked = mGroupByColor
-        toolbar.setOnMenuItemClickListener(object : Toolbar.OnMenuItemClickListener {
-            override fun onMenuItemClick(item: MenuItem): Boolean {
-                if (item.itemId == R.id.menu_clear_history) {
-                    confirmClearHistory()
-                    return true
-                }
-                if (item.itemId == R.id.menu_group_color) {
-                    mGroupByColor = !mGroupByColor
-                    item.isChecked = mGroupByColor
-                    refreshHistory()
-                    return true
-                }
-                return false
+        val groupItem = toolbar.menu.findItem(R.id.menu_group_color)
+        groupItem?.isChecked = mGroupByColor
+        toolbar.setOnMenuItemClickListener { item ->
+            if (item.itemId == R.id.menu_clear_history) {
+                confirmClearHistory()
+                true
+            } else if (item.itemId == R.id.menu_group_color) {
+                mGroupByColor = !mGroupByColor
+                item.isChecked = mGroupByColor
+                refreshHistory()
+                true
+            } else {
+                false
             }
-        })
+        }
 
         mRecyclerView = findViewById(R.id.recyclerView)
         mRecyclerView.setHasFixedSize(true)
@@ -96,8 +92,8 @@ class HistoryActivity : AppCompatActivity() {
 
         mEmptyView = findViewById(R.id.emptyView)
 
-        mSearchBox = findViewById(R.id.searchBox)
-        mSearchBox?.addTextChangedListener(object : TextWatcher {
+        val searchBox = findViewById<EditText>(R.id.searchBox)
+        searchBox.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
 
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
@@ -112,14 +108,14 @@ class HistoryActivity : AppCompatActivity() {
         mDb!!.open()
         val c = mDb!!.query(mFilter, mGroupByColor)
         mAdapter = NotificationAdapter(this, c)
-        mAdapter!!.setRestoreListener(object : NotificationAdapter.RestoreListener {
+        mAdapter!!.restoreListener = object : NotificationAdapter.RestoreListener {
             override fun onRestore(id: Int) {
                 val db = mDb ?: return
                 val item: NotificationItem = db.getItem(id.toLong()) ?: return
-                item.setDismissed(false)
+                item.dismissed = false
                 NotificationService.restoreItemAsync(this@HistoryActivity, item)
             }
-        })
+        }
         mRecyclerView.adapter = mAdapter
         updateEmptyView(c)
         updateClearHistoryMenu()
@@ -165,11 +161,10 @@ class HistoryActivity : AppCompatActivity() {
     }
 
     private fun refreshHistory() {
-        if (mDb == null || mAdapter == null) {
-            return
-        }
-        val c = mDb!!.query(mFilter, mGroupByColor)
-        mAdapter!!.refreshCursor(c)
+        val db = mDb ?: return
+        val adapter = mAdapter ?: return
+        val c = db.query(mFilter, mGroupByColor)
+        adapter.changeCursor(c)
         updateEmptyView(c)
         updateClearHistoryMenu()
     }
@@ -196,7 +191,7 @@ class HistoryActivity : AppCompatActivity() {
                 val db = mDb ?: return@OnClickListener
                 val removed = ArrayList<NotificationItem>()
                 for (item in db.getAllItems()) {
-                    if (item != null && item.getDismissed()) {
+                    if (item.dismissed) {
                         removed.add(item)
                     }
                 }
@@ -252,7 +247,7 @@ class HistoryActivity : AppCompatActivity() {
         mDb?.close()
     }
 
-    fun setUpSwipeToDismiss() {
+    private fun setUpSwipeToDismiss() {
         val simpleItemTouchCallback = object : ItemTouchHelper.SimpleCallback(
             0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT
         ) {
@@ -303,7 +298,7 @@ class HistoryActivity : AppCompatActivity() {
     /**
      * Set RecyclerView's LayoutManager
      */
-    fun setRecyclerViewLayoutManager(recyclerView: RecyclerView): LinearLayoutManager {
+    private fun setRecyclerViewLayoutManager(recyclerView: RecyclerView): LinearLayoutManager {
         var scrollPosition = 0
 
         // If a layout manager has already been set, get current scroll position.
