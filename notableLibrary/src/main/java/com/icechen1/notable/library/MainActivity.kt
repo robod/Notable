@@ -5,26 +5,19 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
-import android.content.res.TypedArray
-import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.preference.PreferenceManager
 import android.provider.Settings
 import android.speech.RecognizerIntent
-import android.text.Editable
-import android.text.TextWatcher
 import android.util.Log
-import android.view.MenuItem
-import android.view.View
-import android.view.View.OnLongClickListener
-import android.view.WindowManager.LayoutParams
-import android.widget.EditText
-import android.widget.ImageButton
-import android.widget.ImageView
+import android.view.WindowManager
+import androidx.activity.compose.setContent
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.Toolbar
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.app.RemoteInput
 import androidx.fragment.app.FragmentActivity
 import com.icechen1.notable.library.utils.DynamicColorsHelper
@@ -32,7 +25,6 @@ import com.icechen1.notable.library.utils.MenuHandler
 import com.icechen1.notable.library.utils.NotificationBuilder
 import com.icechen1.notable.library.utils.NotificationDataSource
 import com.icechen1.notable.library.utils.NotificationItem
-import java.util.ArrayList
 
 open class MainActivity : FragmentActivity() {
 
@@ -42,44 +34,93 @@ open class MainActivity : FragmentActivity() {
         private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1235
     }
 
-    private var icon: String? = null
-    private var savedId = 0
+    private var savedId = -1
     private var shareInfo: String? = null
-    private var mToolbar: Toolbar? = null
-
-    private lateinit var checkmarkGray: ImageButton
-    private lateinit var checkmarkGreen: ImageButton
-    private lateinit var checkmarkOrange: ImageButton
-    private lateinit var checkmarkRed: ImageButton
+    private var darkTheme = false
+    private var icon = NotificationItem.CHECKMARK_GRAY
+    private var initialText = ""
+    private var voiceAvailable = false
+    private var allowLongClickSave = false
+    private var historyVisible by mutableStateOf(true)
+    private var voiceResult by mutableStateOf<String?>(null)
 
     override fun onResume() {
         super.onResume()
         // Only refresh the quick add shortcut. Do not rebuild all notifications on every resume.
         NotificationService.refreshQuickAddAsync(this)
-
-        val historyItem = mToolbar?.menu?.findItem(R.id.menu_history)
-        if (historyItem != null) {
-            historyItem.isVisible = PreferenceManager.getDefaultSharedPreferences(this)
-                .getBoolean("enable_history", true)
-        }
+        refreshHistoryVisibility()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val prefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
-        val darkTheme = prefs.getBoolean("dark_theme", false)
+        darkTheme = prefs.getBoolean("dark_theme", false)
         if (darkTheme) {
             setTheme(R.style.TransDarkAppTheme)
         }
         DynamicColorsHelper.apply(this, darkTheme)
+        super.onCreate(savedInstanceState)
 
-        setContentView(R.layout.activity_main)
         // Check if we are editing...
         savedId = intent.extras?.getInt("id", -1) ?: -1
 
         // RECEIVER INTENT
+        handleIntent()
+
+        // Initial text: a shared text first, then the database item when editing.
+        val info = shareInfo
+        if (info != null) {
+            Log.i(TAG, "Received an share intent...")
+            initialText = info
+        }
+        if (savedId != -1) {
+            Log.i(TAG, "Loading from database: $savedId")
+            updateFields()
+        }
+
+        voiceAvailable = checkVoiceRecognition()
+        allowLongClickSave = savedId == -1 && prefs.getBoolean("save_on_long_click", false)
+        refreshHistoryVisibility()
+
+        // Request focus and show soft keyboard automatically
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE)
+
+        setContent {
+            MainScreen(
+                initialText = initialText,
+                initialIcon = icon,
+                darkTheme = darkTheme,
+                historyVisible = historyVisible,
+                voiceAvailable = voiceAvailable,
+                allowLongClickSave = allowLongClickSave,
+                voiceResult = voiceResult,
+                onVoiceResultHandled = { voiceResult = null },
+                onHistory = { MenuHandler.handle(this, R.id.menu_history) },
+                onSettings = { MenuHandler.handle(this, R.id.menu_settings) },
+                onVoice = { startVoiceRecognition() },
+                onSave = { text, selectedIcon ->
+                    saveNotification(text, selectedIcon)
+                    finish()
+                },
+                onSaveAndStay = { text, selectedIcon ->
+                    saveNotification(text, selectedIcon)
+                }
+            )
+        }
+
+        // Android 13+ needs runtime permission to show notifications
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(
+                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+                NOTIFICATION_PERMISSION_REQUEST_CODE
+            )
+        }
+    }
+
+    private fun handleIntent() {
         val action = intent.action
         val type = intent.type
-
         val remoteInput = RemoteInput.getResultsFromIntent(intent)
 
         if (Intent.ACTION_SEND == action && type != null) {
@@ -101,46 +142,12 @@ open class MainActivity : FragmentActivity() {
                 autoSaveNote(remoteText)
             }
         }
-
-        // Handle other intents, such as being started from the home screen
-        afterViews()
-        val voiceBtn = findViewById<ImageView>(R.id.voiceBtn)
-        if (!checkVoiceRecognition()) {
-            voiceBtn.visibility = View.GONE
-        }
-
-        if (savedId == -1 && prefs.getBoolean("save_on_long_click", false)) {
-            findViewById<ImageView>(R.id.addBtn).setOnLongClickListener(object : OnLongClickListener {
-                override fun onLongClick(v: View): Boolean {
-                    addAndStayBtn(v)
-                    return true
-                }
-            })
-        }
-
-        super.onCreate(savedInstanceState)
-
-        // Android 13+ needs runtime permission to show notifications
-        if (Build.VERSION.SDK_INT >= 33 &&
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            requestPermissions(
-                arrayOf(Manifest.permission.POST_NOTIFICATIONS),
-                NOTIFICATION_PERMISSION_REQUEST_CODE
-            )
-        }
     }
 
     private fun autoSaveNote(sharedText: String) {
         shareInfo = sharedText
-        shareFields(sharedText)
-        icon = NotificationItem.CHECKMARK_GRAY
-        addBtn(null)
-    }
-
-    private fun shareFields(share_info: String) {
-        val editText = findViewById<EditText>(R.id.entryText)
-        editText.setText(share_info)
+        saveNotification(sharedText, NotificationItem.CHECKMARK_GRAY)
+        finish()
     }
 
     private fun updateFields() {
@@ -154,28 +161,20 @@ open class MainActivity : FragmentActivity() {
         if (item == null) {
             return
         }
-        val editText = findViewById<EditText>(R.id.entryText)
-        val newLine = System.getProperty("line.separator")
+        val newLine = System.getProperty("line.separator") ?: "\n"
 
-        var final_text = item.title ?: ""
+        var finalText = item.title ?: ""
         val longText = item.longText
         if (!longText.isNullOrEmpty()) {
-            final_text += newLine + longText
+            finalText += newLine + longText
         }
-
-        editText.setText(final_text)
+        initialText = finalText
 
         icon = item.icon ?: NotificationItem.CHECKMARK_GRAY
-        checkmarkGray.isSelected = icon == NotificationItem.CHECKMARK_GRAY
-        checkmarkOrange.isSelected = icon == NotificationItem.CHECKMARK_ORANGE
-        checkmarkRed.isSelected = icon == NotificationItem.CHECKMARK_RED
-        checkmarkGreen.isSelected = icon == NotificationItem.CHECKMARK_GREEN
     }
 
-    private fun saveNotification() {
-        val editText = findViewById<EditText>(R.id.entryText)
-
-        val inputText = editText.text.toString()
+    private fun saveNotification(inputText: String, selectedIcon: String) {
+        icon = selectedIcon
         val lineBreakPos = inputText.indexOf('\n')
         // break the title away from the description
         val firstLine = if (lineBreakPos != -1) inputText.substring(0, lineBreakPos) else inputText
@@ -188,7 +187,7 @@ open class MainActivity : FragmentActivity() {
         val mBundle = Bundle()
         mBundle.putString("action", "add")
         mBundle.putString("title", firstLine)
-        mBundle.putString("icon", icon ?: NotificationItem.CHECKMARK_GRAY)
+        mBundle.putString("icon", selectedIcon)
         mBundle.putString("longtext", longText)
         // Delete old notif if editing
         if (savedId != -1) {
@@ -198,104 +197,12 @@ open class MainActivity : FragmentActivity() {
         NotificationService.addAsync(this, mBundle)
     }
 
-    fun addBtn(v: View?) {
-        saveNotification()
-        finish()
+    private fun refreshHistoryVisibility() {
+        historyVisible = PreferenceManager.getDefaultSharedPreferences(this)
+            .getBoolean("enable_history", true)
     }
 
-    fun addAndStayBtn(v: View?) {
-        saveNotification()
-        findViewById<EditText>(R.id.entryText).setText("")
-    }
-
-    open fun menuBtn(v: View) {
-        if (applicationContext.packageName.contains("pro")) {
-            // launch prefs
-            val gopref = Intent(this, PreferencesActivity::class.java)
-            gopref.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            startActivity(gopref)
-        } else {
-            openOptionsMenu()
-        }
-    }
-
-    private fun afterViews() {
-        val editText = findViewById<EditText>(R.id.entryText)
-        val addBtn = findViewById<ImageButton>(R.id.addBtn)
-        val voiceBtn = findViewById<ImageView>(R.id.voiceBtn)
-        checkmarkGray = findViewById(R.id.checkmark_gray)
-        checkmarkGreen = findViewById(R.id.checkmark_green)
-        checkmarkOrange = findViewById(R.id.checkmark_orange)
-        checkmarkRed = findViewById(R.id.checkmark_red)
-        checkmarkGray.setOnClickListener { checkmark_gray() }
-        checkmarkGreen.setOnClickListener { checkmark_green() }
-        checkmarkOrange.setOnClickListener { checkmark_orange() }
-        checkmarkRed.setOnClickListener { checkmark_red() }
-
-        // Toolbar setup
-        val toolbar = findViewById<Toolbar>(R.id.toolbar)
-        mToolbar = toolbar
-        toolbar.setTitle(resources.getString(R.string.app_name))
-        toolbar.setTitleTextColor(Color.WHITE)
-        toolbar.setOnMenuItemClickListener { item -> onOptionsItemSelected(item) }
-        toolbar.inflateMenu(R.menu.activity_main)
-        toolbar.menu.findItem(R.id.menu_pin)?.isVisible = false
-
-        addBtn.isEnabled = false
-        addBtn.isClickable = false
-        checkmarkGray.isSelected = true
-        icon = NotificationItem.CHECKMARK_GRAY
-        // Request focus and show soft keyboard automatically
-        editText.requestFocus()
-        window.setSoftInputMode(LayoutParams.SOFT_INPUT_STATE_VISIBLE)
-
-        val darkTheme = PreferenceManager.getDefaultSharedPreferences(this)
-            .getBoolean("dark_theme", false)
-        val theme = if (darkTheme) R.style.TransDarkAppTheme else R.style.TransAppTheme
-
-        val a: TypedArray = getTheme().obtainStyledAttributes(theme, intArrayOf(R.attr.ic_send))
-        val sendResourceId = a.getResourceId(0, 0)
-        a.recycle()
-
-        val b: TypedArray = getTheme().obtainStyledAttributes(theme, intArrayOf(R.attr.ic_send_disabled))
-        val disabledResourceId = b.getResourceId(0, 0)
-        b.recycle()
-
-        editText.addTextChangedListener(object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) {
-                val hasText = editText.length() > 0
-                addBtn.setImageDrawable(
-                    resources.getDrawable(if (hasText) sendResourceId else disabledResourceId)
-                )
-                addBtn.isEnabled = hasText
-                addBtn.isClickable = hasText
-                voiceBtn.visibility = if (hasText) View.GONE else View.VISIBLE
-            }
-
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-        })
-
-        val info = shareInfo
-        if (info != null) {
-            Log.i(TAG, "Received an share intent...")
-            shareFields(info)
-        }
-
-        if (savedId != -1) {
-            Log.i(TAG, "Loading from database: $savedId")
-            updateFields()
-        }
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (MenuHandler.handle(this, item)) {
-            return true
-        }
-        return super.onOptionsItemSelected(item)
-    }
-
-    fun checkVoiceRecognition(): Boolean {
+    private fun checkVoiceRecognition(): Boolean {
         // Check if voice recognition is present
         val pm = packageManager
         val activities: List<ResolveInfo> = pm.queryIntentActivities(
@@ -304,7 +211,7 @@ open class MainActivity : FragmentActivity() {
         return activities.isNotEmpty()
     }
 
-    fun startVoiceRecognition(view: View) {
+    private fun startVoiceRecognition() {
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
         intent.putExtra(
             RecognizerIntent.EXTRA_LANGUAGE_MODEL,
@@ -322,8 +229,7 @@ open class MainActivity : FragmentActivity() {
             if (matches == null || matches.isEmpty()) {
                 return
             }
-            val editText = findViewById<EditText>(R.id.entryText)
-            editText.setText(matches[0])
+            voiceResult = matches[0]
         }
     }
 
@@ -380,36 +286,5 @@ open class MainActivity : FragmentActivity() {
                 Log.w(TAG, "Could not open notification settings", ignored)
             }
         }
-    }
-
-    private fun checkmark_gray() {
-        resetBkg()
-        checkmarkGray.isSelected = true
-        icon = NotificationItem.CHECKMARK_GRAY
-    }
-
-    private fun checkmark_green() {
-        resetBkg()
-        checkmarkGreen.isSelected = true
-        icon = NotificationItem.CHECKMARK_GREEN
-    }
-
-    private fun checkmark_orange() {
-        resetBkg()
-        checkmarkOrange.isSelected = true
-        icon = NotificationItem.CHECKMARK_ORANGE
-    }
-
-    private fun checkmark_red() {
-        resetBkg()
-        checkmarkRed.isSelected = true
-        icon = NotificationItem.CHECKMARK_RED
-    }
-
-    fun resetBkg() {
-        checkmarkGray.isSelected = false
-        checkmarkGreen.isSelected = false
-        checkmarkOrange.isSelected = false
-        checkmarkRed.isSelected = false
     }
 }
