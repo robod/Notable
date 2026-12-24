@@ -373,20 +373,3 @@ private fun linkify(text: String, linkColor: Color): AnnotatedString {
     return builder.toAnnotatedString()
 }
 
-private fun themeColor(context: Context, attr: Int, fallback: Int): Int {
-    val typed = context.obtainStyledAttributes(intArrayOf(attr))
-    return try {
-        typed.getColor(0, fallback)
-    } finally {
-        typed.recycle()
-    }
-}
-
-private fun themeDrawable(context: Context, attr: Int, fallback: Int): Int {
-    val typed = context.obtainStyledAttributes(intArrayOf(attr))
-    return try {
-        typed.getResourceId(0, fallback)
-    } finally {
-        typed.recycle()
-    }
-}
