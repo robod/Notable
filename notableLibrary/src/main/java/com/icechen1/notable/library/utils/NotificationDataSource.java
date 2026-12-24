@@ -26,7 +26,8 @@ public class NotificationDataSource {
 			SQLiteHelper.COLUMN_TIME ,
 			SQLiteHelper.COLUMN_ICON,
 			SQLiteHelper.COLUMN_REMINDER_TIME,
-			SQLiteHelper.COLUMN_DISMISSED};
+			SQLiteHelper.COLUMN_DISMISSED,
+			SQLiteHelper.COLUMN_PINNED};
 
 	public NotificationDataSource(Context context) {
         mContext = context;
@@ -82,6 +83,14 @@ public class NotificationDataSource {
         notifyChanged();
 	}
 
+	public void setPinned(long rowId, boolean pinned) {
+		ContentValues args = new ContentValues();
+		args.put(SQLiteHelper.COLUMN_PINNED, pinned ? 1 : 0);
+		database.update(SQLiteHelper.TABLE_NOTIFS, args, "_id=" + rowId, null);
+
+		notifyChanged();
+	}
+
 	private void notifyChanged() {
 		// broadcast db change (only inside this app)
 		Intent intent = new Intent();
@@ -105,6 +114,7 @@ public class NotificationDataSource {
 		values.put(SQLiteHelper.COLUMN_ICON, item.getIcon() == null ? NotificationItem.CHECKMARK_GRAY : item.getIcon());
 		values.put(SQLiteHelper.COLUMN_REMINDER_TIME, item.getReminderTime());
 		values.put(SQLiteHelper.COLUMN_DISMISSED, item.getDismissed() ? 1 : 0);
+		values.put(SQLiteHelper.COLUMN_PINNED, item.getPinned() ? 1 : 0);
 		long rowId = database.insertWithOnConflict(SQLiteHelper.TABLE_NOTIFS, null, values,
 				SQLiteDatabase.CONFLICT_REPLACE);
 		notifyChanged();
@@ -158,7 +168,8 @@ public class NotificationDataSource {
 		Cursor cursor = null;
 		try {
 			cursor = database.query(SQLiteHelper.TABLE_NOTIFS,
-					allColumns, null, null, null, null, null);
+					allColumns, null, null, null, null,
+					SQLiteHelper.COLUMN_PINNED + " DESC, " + SQLiteHelper.COLUMN_TIME + " DESC");
 
 			if (cursor != null && cursor.moveToFirst()) {
 				while (!cursor.isAfterLast()) {
@@ -197,14 +208,37 @@ public class NotificationDataSource {
 		}
 	}
 
-	public Cursor query(){
+	public Cursor query(String filter){
+		return query(filter, false);
+	}
+
+	public Cursor query(String filter, boolean groupByColor){
+		String selection = null;
+		String[] selectionArgs = null;
+		if (filter != null && filter.length() > 0) {
+			String like = "%" + filter + "%";
+			selection = "(" + SQLiteHelper.COLUMN_TITLE + " LIKE ? OR "
+					+ SQLiteHelper.COLUMN_LONGTEXT + " LIKE ?)";
+			selectionArgs = new String[]{like, like};
+		}
+		String orderBy;
+		if (groupByColor) {
+			orderBy = SQLiteHelper.COLUMN_PINNED + " DESC, CASE " + SQLiteHelper.COLUMN_ICON
+					+ " WHEN '" + NotificationItem.CHECKMARK_GRAY + "' THEN 0"
+					+ " WHEN '" + NotificationItem.CHECKMARK_GREEN + "' THEN 1"
+					+ " WHEN '" + NotificationItem.CHECKMARK_ORANGE + "' THEN 2"
+					+ " WHEN '" + NotificationItem.CHECKMARK_RED + "' THEN 3 ELSE 4 END, "
+					+ SQLiteHelper.COLUMN_TIME + " DESC";
+		} else {
+			orderBy = SQLiteHelper.COLUMN_PINNED + " DESC, " + SQLiteHelper.COLUMN_TIME + " DESC";
+		}
 		return database.query(SQLiteHelper.TABLE_NOTIFS,
-				allColumns, null, null,
-				null, null, SQLiteHelper.COLUMN_TIME + " DESC");
+				allColumns, selection, selectionArgs,
+				null, null, orderBy);
 	}
 
 	private NotificationItem cursorToItem(Cursor cursor) {
-		if (cursor == null || cursor.isAfterLast() || cursor.getColumnCount() < 7) {
+		if (cursor == null || cursor.isAfterLast() || cursor.getColumnCount() < 8) {
 			return null;
 		}
 		NotificationItem item = new NotificationItem();
@@ -216,6 +250,7 @@ public class NotificationDataSource {
 			item.setIcon(cursor.getString(4));
 			item.setReminderTime(cursor.getLong(5));
 			item.setDismissed(cursor.getInt(6) == 1);
+			item.setPinned(cursor.getInt(7) == 1);
 		}catch(Exception e){
 			Log.e("NOTABLE","Error with database cursor!");
 			return null;
@@ -238,9 +273,10 @@ public class NotificationDataSource {
 		public static final String COLUMN_TIME = "time";
 		public static final String COLUMN_REMINDER_TIME = "reminder";
 		public static final String COLUMN_DISMISSED = "dismissed";
+		public static final String COLUMN_PINNED = "pinned";
 
 		private static final String DATABASE_NAME = "notifs.db";
-		private static final int DATABASE_VERSION = 7;
+		private static final int DATABASE_VERSION = 8;
 
 		// Database creation sql statement
 		private static final String DATABASE_CREATE = "create table "
@@ -251,7 +287,8 @@ public class NotificationDataSource {
 				+ COLUMN_TIME + " long not null,"
 				+ COLUMN_ICON + " text not null,"
 				+ COLUMN_REMINDER_TIME+" LONG DEFAULT 0,"
-				+ COLUMN_DISMISSED+" INTEGER DEFAULT 0"
+				+ COLUMN_DISMISSED+" INTEGER DEFAULT 0,"
+				+ COLUMN_PINNED+" INTEGER DEFAULT 0"
 				+ ");";
 
 		public SQLiteHelper(Context context) {
@@ -273,6 +310,9 @@ public class NotificationDataSource {
 			}
 			if (oldVersion < 7 && !hasColumn(db, TABLE_NOTIFS, COLUMN_DISMISSED)) {
 				db.execSQL("ALTER TABLE "+ TABLE_NOTIFS +" ADD COLUMN "+COLUMN_DISMISSED+" INTEGER DEFAULT 0");
+			}
+			if (oldVersion < 8 && !hasColumn(db, TABLE_NOTIFS, COLUMN_PINNED)) {
+				db.execSQL("ALTER TABLE "+ TABLE_NOTIFS +" ADD COLUMN "+COLUMN_PINNED+" INTEGER DEFAULT 0");
 			}
               /*
 			if (oldVersion < 4) {
