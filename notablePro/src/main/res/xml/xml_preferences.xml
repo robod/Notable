@@ -58,6 +58,25 @@
             android:summary="@string/donate_only"
             android:title="@string/ringtone_info" />
     </PreferenceCategory>
+    <PreferenceCategory android:title="@string/app_language">
+        <ListPreference
+            android:defaultValue=""
+            android:entries="@array/app_language_names"
+            android:entryValues="@array/app_language_values"
+            android:key="app_language"
+            android:summary="@string/app_language_summary"
+            android:title="@string/app_language" />
+    </PreferenceCategory>
+    <PreferenceCategory android:title="@string/backup_category">
+        <Preference
+            android:key="export_backup"
+            android:summary="@string/export_backup_summary"
+            android:title="@string/export_backup" />
+        <Preference
+            android:key="import_backup"
+            android:summary="@string/import_backup_summary"
+            android:title="@string/import_backup" />
+    </PreferenceCategory>
     <PreferenceCategory android:title="@string/theme">
         <SwitchPreference
             android:enabled="true"
