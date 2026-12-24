@@ -13,7 +13,7 @@ android {
 
     defaultConfig {
         applicationId "com.icechen1.notable.pro"
-        minSdkVersion 14
+        minSdkVersion 21
         targetSdkVersion 36
         multiDexEnabled true
     }
