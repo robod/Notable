@@ -200,7 +200,6 @@ public class DetailActivity extends FragmentActivity {
     	finish();
     }
     public void menuBtn(View v){
-    	opts:
     	openOptionsMenu();
     }
     

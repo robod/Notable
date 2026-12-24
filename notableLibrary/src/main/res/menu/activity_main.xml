@@ -6,6 +6,11 @@
         android:orderInCategory="1"
         app:showAsAction="ifRoom"
         />
+    <item android:id="@+id/menu_pin"
+        android:title="@string/pin_reminder"
+        android:orderInCategory="3"
+        app:showAsAction="never"
+        android:visible="false" />
     <item android:id="@+id/menu_settings"
         android:title="@string/menu_settings"
         android:orderInCategory="100"
