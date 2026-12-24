@@ -1,6 +1,7 @@
 package com.icechen1.notable.library
 
 import android.os.Build
+import android.text.format.DateFormat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -453,7 +454,8 @@ private fun HistoryRow(
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
-                        text = naturalTime(Date(item.time)).toString(),
+                        text = DateFormat.getDateFormat(context).format(Date(item.time)) + " " +
+                            DateFormat.getTimeFormat(context).format(Date(item.time)),
                         color = textColor,
                         fontSize = 14.sp
                     )
