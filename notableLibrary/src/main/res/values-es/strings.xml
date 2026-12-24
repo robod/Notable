@@ -30,6 +30,19 @@
     <string name="add_long">Añadir un aviso</string>
     <string name="quickadd_channel_name">Añadir rápido</string>
     <string name="restore">Restaurar</string>
+    <string name="pin_reminder">Fijar arriba</string>
+    <string name="unpin_reminder">Quitar de arriba</string>
+    <string name="pinned_label">Fijado</string>
+    <string name="copied">Copiado al portapapeles</string>
+    <string name="backup_category">Copia de seguridad</string>
+    <string name="export_backup">Exportar copia</string>
+    <string name="export_backup_summary">Guardar todos los avisos y el historial en un archivo</string>
+    <string name="import_backup">Importar copia</string>
+    <string name="import_backup_summary">Recuperar los avisos y el historial de un archivo</string>
+    <string name="export_done">Copia guardada</string>
+    <string name="export_error">No se pudo guardar la copia</string>
+    <string name="import_done">Importados %1$d avisos</string>
+    <string name="import_error">No se pudo leer la copia</string>
     <string name="dismiss_reminder">Rechazar aviso</string>
     <string name="hide_expandable_options">Mostrar botones desplegables</string>
     <string name="hide_expadable_description">(Android 4.1+) Mostrar acciones cuando se despliega una notificación</string>
@@ -63,6 +76,9 @@
     <string name="menu_history">Historial</string>
     <string name="not_set">Sin definir</string>
     <string name="no_history">Aún no has creado ningún aviso.</string>
+    <string name="no_results">No se encontraron avisos.</string>
+    <string name="search_hint">Buscar avisos</string>
+    <string name="group_by_color">Agrupar por color</string>
     <string name="deleted_item">Eliminado</string>
     <string name="undo">Deshacer</string>
     <string name="undo_dismissed">Aviso marcado como hecho</string>
@@ -78,4 +94,8 @@
     <string name="notification_permission_message">Notable necesita permiso para mostrar tus avisos. Tus avisos están guardados, pero no se mostrarán hasta que actives las notificaciones en los ajustes.</string>
     <string name="notification_permission_settings">Abrir ajustes</string>
     <string name="notification_permission_later">Más tarde</string>
+    <string name="app_language">Idioma de la app</string>
+    <string name="app_language_summary">Idioma que usa la app. No cambia el idioma del teléfono.</string>
+    <string name="app_language_unsupported">Requiere Android 13 o posterior</string>
+    <string name="language_system">Idioma del sistema</string>
 </resources>

@@ -19,8 +19,11 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.appcompat.widget.Toolbar;
 import androidx.recyclerview.widget.ItemTouchHelper;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.EditText;
 
 import com.icechen1.notable.library.utils.DynamicColorsHelper;
 import com.icechen1.notable.library.utils.NotificationAdapter;
@@ -38,6 +41,10 @@ public class HistoryActivity extends AppCompatActivity {
     private NotificationDataSource mDb;
     private View mEmptyView;
     private MenuItem mClearHistoryItem;
+    private EditText mSearchBox;
+    private String mFilter = "";
+    private boolean mGroupByColor;
+    private MenuItem mGroupItem;
 
     private BroadcastReceiver receiver = new BroadcastReceiver() {
         @Override
@@ -60,17 +67,28 @@ public class HistoryActivity extends AppCompatActivity {
         if (savedInstanceState != null) {
             //restore state
             mScrollPosition = savedInstanceState.getInt("currentIndex", 0);
+            mGroupByColor = savedInstanceState.getBoolean("groupByColor", false);
         }
 
         Toolbar toolbar = (Toolbar) findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         toolbar.inflateMenu(R.menu.menu_history);
         mClearHistoryItem = toolbar.getMenu().findItem(R.id.menu_clear_history);
+        mGroupItem = toolbar.getMenu().findItem(R.id.menu_group_color);
+        if (mGroupItem != null) {
+            mGroupItem.setChecked(mGroupByColor);
+        }
         toolbar.setOnMenuItemClickListener(new Toolbar.OnMenuItemClickListener() {
             @Override
             public boolean onMenuItemClick(MenuItem item) {
                 if (item.getItemId() == R.id.menu_clear_history) {
                     confirmClearHistory();
+                    return true;
+                }
+                if (item.getItemId() == R.id.menu_group_color) {
+                    mGroupByColor = !mGroupByColor;
+                    item.setChecked(mGroupByColor);
+                    refreshHistory();
                     return true;
                 }
                 return false;
@@ -84,9 +102,26 @@ public class HistoryActivity extends AppCompatActivity {
 
         mEmptyView = findViewById(R.id.emptyView);
 
+        mSearchBox = (EditText) findViewById(R.id.searchBox);
+        if (mSearchBox != null) {
+            mSearchBox.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {}
+
+                @Override
+                public void afterTextChanged(Editable s) {
+                    mFilter = s == null ? "" : s.toString().trim();
+                    refreshHistory();
+                }
+            });
+        }
+
         mDb = new NotificationDataSource(this);
         mDb.open();
-        Cursor c = mDb.query();
+        Cursor c = mDb.query(mFilter, mGroupByColor);
         mAdapter = new NotificationAdapter(this, c);
         mAdapter.setRestoreListener(new NotificationAdapter.RestoreListener() {
             @Override
@@ -153,7 +188,7 @@ public class HistoryActivity extends AppCompatActivity {
         if (mDb == null || mAdapter == null) {
             return;
         }
-        Cursor c = mDb.query();
+        Cursor c = mDb.query(mFilter, mGroupByColor);
         mAdapter.refreshCursor(c);
         updateEmptyView(c);
         updateClearHistoryMenu();
@@ -164,6 +199,10 @@ public class HistoryActivity extends AppCompatActivity {
             return;
         }
         int count = c == null ? 0 : c.getCount();
+        if (mEmptyView instanceof android.widget.TextView) {
+            ((android.widget.TextView) mEmptyView).setText(
+                    mFilter.length() == 0 ? R.string.no_history : R.string.no_results);
+        }
         mEmptyView.setVisibility(count > 0 ? View.GONE : View.VISIBLE);
     }
 
@@ -236,6 +275,12 @@ public class HistoryActivity extends AppCompatActivity {
     public void onStop(){
         super.onStop();
         unregisterReceiver(receiver);
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putBoolean("groupByColor", mGroupByColor);
     }
 
     @Override

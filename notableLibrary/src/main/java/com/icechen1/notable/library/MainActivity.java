@@ -298,6 +298,10 @@ public class MainActivity
 
 		// Inflate a menu to be displayed in the toolbar
         mToolbar.inflateMenu(R.menu.activity_main);
+        MenuItem pinItem = mToolbar.getMenu().findItem(R.id.menu_pin);
+        if (pinItem != null) {
+            pinItem.setVisible(false);
+        }
 
     	//icon = "checkmarkGray";
 		addBtn.setEnabled(false);

@@ -14,6 +14,7 @@ public class NotificationItem {
 	long timestamp;
     long reminderTimestamp;
     boolean dismissed;
+    boolean pinned;
  
     // constructor
     public NotificationItem(int id, String title, String longtext, String icon){
@@ -111,6 +112,16 @@ public class NotificationItem {
     // setting dismissed state
     public void setDismissed(boolean b){
         this.dismissed = b;
+    }
+
+    // getting pinned state
+    public boolean getPinned(){
+        return this.pinned;
+    }
+
+    // setting pinned state
+    public void setPinned(boolean b){
+        this.pinned = b;
     }
  
 }

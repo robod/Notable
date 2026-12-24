@@ -41,6 +41,7 @@ public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.
         public final TextView mAlarm;
         private final TextView mDate;
         private final TextView mRestore;
+        private final TextView mPinned;
         private final RelativeLayout mLayout;
         private final ImageView mIcon;
 
@@ -57,6 +58,7 @@ public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.
             mAlarm = (TextView) itemView.findViewById(R.id.alarm);
             mDate = (TextView) itemView.findViewById(R.id.date);
             mRestore = (TextView) itemView.findViewById(R.id.restore);
+            mPinned = (TextView) itemView.findViewById(R.id.pinned);
         }
     }
 
@@ -78,6 +80,7 @@ public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.
         final int position = cursor.getPosition();
         final int id = cursor.getInt(0);
         final boolean dismissed = (cursor.getInt(6) == 1);
+        final boolean pinned = cursor.getInt(7) == 1;
         final long alarm = cursor.getLong(5);
 
         String title = cursor.isNull(1) ? "" : cursor.getString(1);
@@ -87,6 +90,7 @@ public class NotificationAdapter extends CursorRecyclerViewAdapter<RecyclerView.
         vh.mDate.setText(String.valueOf(naturalTime(new Date(cursor.getLong(3)))));
         vh.mId = id;
         vh.mDismissed = dismissed;
+        vh.mPinned.setVisibility(pinned ? View.VISIBLE : View.GONE);
         String icon = cursor.isNull(4) ? null : cursor.getString(4);
 
         int iconRes;
