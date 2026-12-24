@@ -191,7 +191,7 @@ class NotificationDataSource(context: Context) {
         }
     }
 
-    fun query(filter: String?, groupByColor: Boolean): Cursor {
+    fun queryItems(filter: String?, groupByColor: Boolean): List<NotificationItem> {
         var selection: String? = null
         var selectionArgs: Array<String>? = null
         if (!filter.isNullOrEmpty()) {
@@ -211,11 +211,26 @@ class NotificationDataSource(context: Context) {
         } else {
             orderBy = SQLiteHelper.COLUMN_PINNED + " DESC, " + SQLiteHelper.COLUMN_TIME + " DESC"
         }
-        return database!!.query(
+        val items = ArrayList<NotificationItem>()
+        val cursor = database!!.query(
             SQLiteHelper.TABLE_NOTIFS,
             allColumns, selection, selectionArgs,
             null, null, orderBy
         )
+        try {
+            if (cursor.moveToFirst()) {
+                while (!cursor.isAfterLast) {
+                    val item = cursorToItem(cursor)
+                    if (item != null) {
+                        items.add(item)
+                    }
+                    cursor.moveToNext()
+                }
+            }
+        } finally {
+            cursor.close()
+        }
+        return items
     }
 
     private fun cursorToItem(cursor: Cursor): NotificationItem? {
