@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -154,7 +156,15 @@ fun DetailScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxWidth()) {
+    val rootModifier = if (android.os.Build.VERSION.SDK_INT >= 35) {
+        Modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.systemBars)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+
+    Box(modifier = rootModifier) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -272,6 +282,7 @@ fun DetailScreen(
             ) {
                 DetailActionButton(
                     iconRes = backIcon,
+                    contentDescription = stringResource(R.string.close),
                     onClick = onClose,
                     modifier = Modifier.weight(1f)
                 )
@@ -283,6 +294,7 @@ fun DetailScreen(
                 )
                 DetailActionButton(
                     iconRes = editIcon,
+                    contentDescription = stringResource(R.string.edit),
                     onClick = onEdit,
                     modifier = Modifier.weight(1f)
                 )
@@ -294,6 +306,7 @@ fun DetailScreen(
                 )
                 DetailActionButton(
                     iconRes = doneIcon,
+                    contentDescription = stringResource(R.string.done),
                     onClick = { startDone() },
                     modifier = Modifier.weight(1f)
                 )
@@ -310,13 +323,14 @@ fun DetailScreen(
 @Composable
 private fun DetailActionButton(
     iconRes: Int,
+    contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     IconButton(onClick = onClick, modifier = modifier) {
         Icon(
             painter = painterResource(iconRes),
-            contentDescription = null,
+            contentDescription = contentDescription,
             tint = Color.Unspecified
         )
     }
@@ -355,6 +369,7 @@ private fun LinkifiedText(
     )
 }
 
+@Suppress("DEPRECATION")
 private fun linkify(text: String, linkColor: Color): AnnotatedString {
     val spannable = SpannableString(text)
     Linkify.addLinks(spannable, Linkify.ALL)

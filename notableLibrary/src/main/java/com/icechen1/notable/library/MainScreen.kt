@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -112,10 +114,16 @@ fun MainScreen(
     val hasText = text.isNotEmpty()
     val showVoice = voiceAvailable && !hasText
 
-    Column(
-        modifier = Modifier
+    val rootModifier = if (android.os.Build.VERSION.SDK_INT >= 35) {
+        Modifier
             .fillMaxWidth()
-            .padding(bottom = 15.dp)
+            .windowInsetsPadding(WindowInsets.systemBars)
+    } else {
+        Modifier.fillMaxWidth()
+    }
+
+    Column(
+        modifier = rootModifier.padding(bottom = 15.dp)
     ) {
         TopAppBar(
             title = { Text(stringResource(R.string.app_name)) },
@@ -249,7 +257,7 @@ fun MainScreen(
                     ) {
                         Icon(
                             painter = painterResource(micIcon),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.voice_input),
                             tint = Color.Unspecified
                         )
                     }
