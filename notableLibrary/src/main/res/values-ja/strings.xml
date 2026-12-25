@@ -47,16 +47,13 @@
         <item>min</item>
     </string-array>
     <string name="theme">テーマ</string>
-    <string name="no_alarm">アラームはセットされていません</string>
     <string name="date">日付</string>
     <string name="time">時刻</string>
-    <string name="alarm">アラーム</string>
     <string name="ringtone_info">リマインダーのサウンド</string>
     <string name="title_activity_history">履歴アクティビティ</string>
     <string name="action_settings">設定</string>
     <string name="section_format">セクション %1$d からようこそ</string>
     <string name="menu_history">履歴</string>
-    <string name="not_set">セットされていません</string>
     <string name="no_history">まだリマインダーは作成されていません。</string>
     <string name="deleted_item">削除しました</string>
     <string name="undo">元に戻す</string>

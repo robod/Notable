@@ -65,16 +65,13 @@
         <item>min</item>
     </string-array>
     <string name="theme">Tema</string>
-    <string name="no_alarm">Sin alarma</string>
     <string name="date">Fecha</string>
     <string name="time">Hora</string>
-    <string name="alarm">ALARMA</string>
     <string name="ringtone_info">Sonido del aviso</string>
     <string name="title_activity_history">Historial</string>
     <string name="action_settings">Ajustes</string>
     <string name="section_format">Hola desde la sección: %1$d</string>
     <string name="menu_history">Historial</string>
-    <string name="not_set">Sin definir</string>
     <string name="no_history">Aún no has creado ningún aviso.</string>
     <string name="no_results">No se encontraron avisos.</string>
     <string name="search_hint">Buscar avisos</string>

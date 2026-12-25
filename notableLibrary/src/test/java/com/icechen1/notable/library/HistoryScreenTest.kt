@@ -36,7 +36,6 @@ class HistoryScreenTest {
         longText = ""
         this.icon = icon
         time = 1700000000000L + id
-        reminderTime = 0
         this.dismissed = dismissed
         pinned = false
     }

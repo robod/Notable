@@ -20,10 +20,8 @@ Usar en un dispositivo o emulador con Android 13 o más nuevo (por el permiso de
 - [ ] La prioridad baja/min de la notificación respeta la preferencia.
 - [ ] "Mostrar en pantalla de bloqueo" cambia la visibilidad del contenido.
 
-## Alarmas y reinicio
-- [ ] Crear un recordatorio con hora futura. Llega la notificación a la hora (con alarma exacta si hay permiso, o inexacta si no).
-- [ ] Un recordatorio con hora pasada aparece como alarma al abrir la app o al restaurar.
-- [ ] Reiniciar el dispositivo. Los recordatorios activos y las alarmas futuras se vuelven a crear.
+## Reinicio
+- [ ] Reiniciar el dispositivo. Los recordatorios activos se vuelven a crear.
 - [ ] Reinstalar o actualizar la app (PACKAGE_REPLACED). Se restauran las notificaciones.
 
 ## Historial
@@ -37,13 +35,11 @@ Usar en un dispositivo o emulador con Android 13 o más nuevo (por el permiso de
 ## Ajustes
 - [ ] Cambiar el tema oscuro (en la variante Pro) y reiniciar la pantalla. Se aplica.
 - [ ] Cambiar el idioma de la app en Android 13+. Se aplica.
-- [ ] En la variante Pro, cambiar el sonido de notificación y probar una alarma. Suena el sonido elegido (o silencio).
 - [ ] Exportar copia de seguridad JSON. Se crea el archivo.
 - [ ] Importar copia de seguridad JSON. Se restauran los elementos y se muestra el contador.
 
 ## Permisos y compatibilidad
 - [ ] En Android 13+, denegar el permiso de notificaciones. Aparece el diálogo con acceso a ajustes.
-- [ ] En Android 12+, probar sin permiso de alarmas exactas. No hay cierre inesperado y se usa alarma inexacta.
 - [ ] En Android 15+, el contenido no queda tapado por las barras del sistema (pantalla principal, historial y ajustes).
 - [ ] Extensión DashClock (si el lanzador la usa): muestra el número de recordatorios activos.
 
