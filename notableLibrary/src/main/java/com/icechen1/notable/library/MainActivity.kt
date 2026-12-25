@@ -8,12 +8,12 @@ import android.content.pm.ResolveInfo
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.preference.PreferenceManager
 import android.provider.Settings
 import android.speech.RecognizerIntent
 import android.util.Log
 import android.view.WindowManager
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,8 +30,19 @@ open class MainActivity : FragmentActivity() {
 
     companion object {
         private const val TAG = "NOTABLE"
-        private const val VOICE_RECOGNITION_REQUEST_CODE = 1234
         private const val NOTIFICATION_PERMISSION_REQUEST_CODE = 1235
+    }
+
+    private val voiceLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            val matches: ArrayList<String>? =
+                result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+            if (matches != null && matches.isNotEmpty()) {
+                voiceResult = matches[0]
+            }
+        }
     }
 
     private var savedId = -1
@@ -52,7 +63,7 @@ open class MainActivity : FragmentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val prefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(this)
+        val prefs: SharedPreferences = defaultSharedPreferences(this)
         darkTheme = prefs.getBoolean("dark_theme", false)
         if (darkTheme) {
             setTheme(R.style.TransDarkAppTheme)
@@ -198,7 +209,7 @@ open class MainActivity : FragmentActivity() {
     }
 
     private fun refreshHistoryVisibility() {
-        historyVisible = PreferenceManager.getDefaultSharedPreferences(this)
+        historyVisible = defaultSharedPreferences(this)
             .getBoolean("enable_history", true)
     }
 
@@ -218,19 +229,7 @@ open class MainActivity : FragmentActivity() {
             RecognizerIntent.LANGUAGE_MODEL_FREE_FORM
         )
         intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Say something.")
-        startActivityForResult(intent, VOICE_RECOGNITION_REQUEST_CODE)
-    }
-
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == VOICE_RECOGNITION_REQUEST_CODE && resultCode == RESULT_OK && data != null) {
-            val matches: ArrayList<String>? =
-                data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-            if (matches == null || matches.isEmpty()) {
-                return
-            }
-            voiceResult = matches[0]
-        }
+        voiceLauncher.launch(intent)
     }
 
     override fun onRequestPermissionsResult(
