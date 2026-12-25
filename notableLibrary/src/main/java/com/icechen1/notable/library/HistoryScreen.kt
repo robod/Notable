@@ -190,7 +190,7 @@ fun HistoryScreen(
                     IconButton(onClick = { menuExpanded = true }) {
                         Icon(
                             painter = painterResource(overflowIcon),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.more_options),
                             tint = Color.White
                         )
                     }
