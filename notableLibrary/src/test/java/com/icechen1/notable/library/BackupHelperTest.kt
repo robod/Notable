@@ -39,7 +39,7 @@ class BackupHelperTest {
         val db = NotificationDataSource(context)
         try {
             db.open()
-            val item = db.createNotif("Title", "Long text", NotificationItem.CHECKMARK_ORANGE, 12345L)!!
+            val item = db.createNotif("Title", "Long text", NotificationItem.CHECKMARK_ORANGE, 0L)!!
             db.setPinned(item.id.toLong(), true)
             db.setDismissed(item.id.toLong(), true)
         } finally {
@@ -54,7 +54,7 @@ class BackupHelperTest {
         assertEquals("Title", obj.getString("title"))
         assertEquals("Long text", obj.getString("longtext"))
         assertEquals(NotificationItem.CHECKMARK_ORANGE, obj.getString("icon"))
-        assertEquals(12345L, obj.getLong("reminder"))
+        assertFalse(obj.has("reminder"))
         assertTrue(obj.getBoolean("dismissed"))
         assertTrue(obj.getBoolean("pinned"))
     }
@@ -83,7 +83,7 @@ class BackupHelperTest {
         assertEquals("Imported", item!!.title)
         assertEquals("Body", item.longText)
         assertEquals(NotificationItem.CHECKMARK_RED, item.icon)
-        assertEquals(2000L, item.reminderTime)
+        assertEquals(0L, item.reminderTime)
         assertTrue(item.pinned)
         assertFalse(item.dismissed)
     }

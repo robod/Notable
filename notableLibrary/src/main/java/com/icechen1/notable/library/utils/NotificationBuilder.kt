@@ -12,10 +12,8 @@ import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -26,7 +24,6 @@ import com.icechen1.notable.library.PreferencesActivity
 import com.icechen1.notable.library.R
 import com.icechen1.notable.library.defaultSharedPreferences
 import java.util.ArrayList
-import java.util.Calendar
 
 class NotificationBuilder(private val cxt: Context) {
 
@@ -276,7 +273,6 @@ class NotificationBuilder(private val cxt: Context) {
         undo.putExtra("longtext", item.longText)
         undo.putExtra("icon", item.icon)
         undo.putExtra("time", item.time)
-        undo.putExtra("reminder_time", item.reminderTime)
         val undoIntent = PendingIntent.getBroadcast(
             cxt, UNDO_NOTIFICATION_ID, undo,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -307,7 +303,7 @@ class NotificationBuilder(private val cxt: Context) {
      */
     @SuppressLint("NewApi", "MissingPermission")
     @Suppress("DEPRECATION")
-    fun buildNotif(item: NotificationItem?, isAlarm: Boolean) {
+    fun buildNotif(item: NotificationItem?) {
         if (item == null || !canPostNotifications(cxt)) {
             return
         }
@@ -336,14 +332,7 @@ class NotificationBuilder(private val cxt: Context) {
         if (input.size > 1) {
             secondLine += "..."
         }
-        var longtext = rawLongText
-        if (item.reminderTime > 0) {
-            // write the reminder time
-            val alarmString = "\n" + DateFormat.getLongDateFormat(cxt).format(item.reminderTime) + " " +
-                DateFormat.getTimeFormat(cxt).format(item.reminderTime)
-            secondLine += alarmString
-            longtext += alarmString
-        }
+        val longtext = rawLongText
 
         val prefs: SharedPreferences = defaultSharedPreferences(cxt)
         // CREATE THE INTENT TO LAUNCH EDIT
@@ -383,16 +372,9 @@ class NotificationBuilder(private val cxt: Context) {
             else -> spIntent // dismiss
         }
 
-        // build the title
-        val title: String = if (isAlarm) {
-            cxt.resources.getString(R.string.alarm) + ": " + titleText
-        } else {
-            titleText
-        }
-
         // Build notification
         val builder = NotificationCompat.Builder(cxt, CHANNEL_ID)
-            .setContentTitle(title)
+            .setContentTitle(titleText)
             .setContentText(secondLine)
             .setSmallIcon(smallicon)
             .setContentIntent(pIntent)
@@ -435,27 +417,6 @@ class NotificationBuilder(private val cxt: Context) {
                 noti.priority = priority
             } catch (e: Exception) {
                 Log.w(NOTABLE, "Could not set notification priority", e)
-            }
-        }
-
-        if (isAlarm) {
-            // Set off the Alarm
-            noti.priority = Notification.PRIORITY_HIGH
-            noti.flags = noti.flags or Notification.FLAG_ONGOING_EVENT
-            noti.flags = noti.flags or Notification.FLAG_NO_CLEAR
-            noti.flags = noti.flags or Notification.FLAG_SHOW_LIGHTS
-
-            noti.`when` = Calendar.getInstance().timeInMillis
-
-            noti.defaults = noti.defaults or Notification.DEFAULT_VIBRATE
-            noti.defaults = noti.defaults or Notification.DEFAULT_LIGHTS
-
-            // Load the ringtone
-            val strRingtonePreference = prefs.getString("notification_sound", "DEFAULT_SOUND")
-            try {
-                noti.sound = Uri.parse(strRingtonePreference)
-            } catch (e: Exception) {
-                Log.w(NOTABLE, "Could not parse notification sound", e)
             }
         }
 

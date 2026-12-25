@@ -33,13 +33,12 @@ class DetailScreenTest {
         longText = "Ask about the trip"
         icon = NotificationItem.CHECKMARK_GRAY
         time = 1700000000000L
-        reminderTime = 0
         dismissed = false
         pinned = false
     }
 
     @Test
-    fun showsTitleLongTextAndNoAlarm() {
+    fun showsTitleAndLongText() {
         rule.setContent {
             DetailScreen(
                 item = item(),
@@ -58,7 +57,6 @@ class DetailScreenTest {
 
         rule.onNodeWithText("Call mom", substring = true).assertIsDisplayed()
         rule.onNodeWithText("Ask about the trip", substring = true).assertIsDisplayed()
-        rule.onNodeWithText("No Alarm Set").assertIsDisplayed()
     }
 
     @Test
