@@ -49,16 +49,13 @@
         <item>min</item>
     </string-array>
     <string name="theme">Thème</string>
-    <string name="no_alarm">Pas d\'Alarme</string>
     <string name="date">Date</string>
     <string name="time">Heure</string>
-    <string name="alarm">ALARME</string>
     <string name="ringtone_info">Sonnerie</string>
     <string name="title_activity_history">HistoryActivity</string>
     <string name="action_settings">Paramètres</string>
     <string name="section_format">Hello World de la section : %1$d</string>
     <string name="menu_history">Historique</string>
-    <string name="not_set">Non Défini</string>
     <string name="no_history">Aucun mémo pour l\'instant.</string>
     <string name="deleted_item">Supprimé</string>
     <string name="undo">Annuler</string>

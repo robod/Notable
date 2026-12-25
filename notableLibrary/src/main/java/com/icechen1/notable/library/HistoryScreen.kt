@@ -54,7 +54,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
@@ -69,7 +68,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.icechen1.notable.library.utils.NotificationItem
-import humanize.Humanize.naturalTime
 import kotlinx.coroutines.launch
 import java.util.Date
 
@@ -384,11 +382,6 @@ private fun HistoryRow(
         )
     )
     val dateIcon = themeDrawable(context, R.attr.ic_date, R.drawable.ic_action_action_query_builder)
-    val alarmIcon = themeDrawable(
-        context,
-        R.attr.ic_action_device_access_alarms,
-        R.drawable.ic_action_device_access_alarms_light
-    )
     val iconRes = when (item.icon) {
         NotificationItem.CHECKMARK_GREEN -> R.drawable.ic_checkmark_green
         NotificationItem.CHECKMARK_ORANGE -> R.drawable.ic_checkmark_orange
@@ -456,27 +449,6 @@ private fun HistoryRow(
                     Text(
                         text = DateFormat.getDateFormat(context).format(Date(item.time)) + " " +
                             DateFormat.getTimeFormat(context).format(Date(item.time)),
-                        color = textColor,
-                        fontSize = 14.sp
-                    )
-                }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.alpha(if (item.reminderTime > 0) 1f else 0f)
-                ) {
-                    Icon(
-                        painter = painterResource(alarmIcon),
-                        contentDescription = null,
-                        tint = Color.Unspecified,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(5.dp))
-                    Text(
-                        text = if (item.reminderTime > 0) {
-                            naturalTime(Date(item.reminderTime)).toString()
-                        } else {
-                            stringResource(R.string.not_set)
-                        },
                         color = textColor,
                         fontSize = 14.sp
                     )
