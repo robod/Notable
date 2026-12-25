@@ -26,8 +26,6 @@
     <string name="dismiss_reminder">Opusti opomin</string>
     <string name="hide_expandable_options">Prikaži razširljive gumbe</string>
     <string name="hide_expadable_description">(Android 4.1+) Prikaže dejanja, ko je obvestilo razširjeno</string>
-    <string name="no_alarm">Brez alarma</string>
     <string name="date">Datum</string>
     <string name="time">Čas</string>
-    <string name="alarm">ALARM</string>
 </resources>

@@ -46,7 +46,6 @@
         <item>Niedrigste Priorität (Keine Symbole in Statusleiste)</item>
     </string-array>
     <string name="theme">Oberfläche</string>
-    <string name="no_alarm">Kein Alarm eingestellt</string>
     <string name="date">Datum</string>
     <string name="time">Uhrzeit</string>
     <string name="ringtone_info">Erinnerungston</string>
@@ -54,7 +53,6 @@
     <string name="action_settings">Einstellungen</string>
     <string name="section_format">Gruß aus dem Abschnitt: %1$d</string>
     <string name="menu_history">Verlauf</string>
-    <string name="not_set">Nicht eingestellt</string>
     <string name="no_history">Bisher keine Erinnerungen erstellt.</string>
     <string name="deleted_item">Gelöscht</string>
     <string name="undo">Rückgängig</string>

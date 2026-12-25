@@ -4,13 +4,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.text.SpannableString
-import android.text.format.DateFormat
 import android.text.style.URLSpan
 import android.text.util.Linkify
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -92,11 +90,6 @@ fun DetailScreen(
     val backIcon = themeDrawable(context, R.attr.ic_action_back, R.drawable.ic_action_back)
     val editIcon = themeDrawable(context, R.attr.ic_action_edit, R.drawable.ic_action_image_edit_light)
     val doneIcon = themeDrawable(context, R.attr.ic_action_done, R.drawable.ic_action_done)
-    val alarmIcon = themeDrawable(
-        context,
-        R.attr.ic_action_device_access_alarms,
-        R.drawable.ic_action_device_access_alarms_light
-    )
 
     val current = item
     val displayText = when {
@@ -107,15 +100,6 @@ fun DetailScreen(
             val title = current.title ?: ""
             if (longText != null) title + newLine + longText else title
         }
-    }
-    val alarmText = when {
-        current == null -> "Loading..."
-        current.reminderTime > 0 -> {
-            val time = current.reminderTime
-            DateFormat.getLongDateFormat(context).format(time) + " " +
-                DateFormat.getTimeFormat(context).format(time)
-        }
-        else -> context.getString(R.string.no_alarm)
     }
 
     fun copyText() {
@@ -253,26 +237,6 @@ fun DetailScreen(
                     .height(1.dp)
                     .background(Color(DIVIDER_COLOR))
             )
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 15.dp, end = 15.dp, top = 10.dp, bottom = 10.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(
-                    painter = painterResource(alarmIcon),
-                    contentDescription = null,
-                    tint = Color.Unspecified
-                )
-                Text(
-                    text = alarmText,
-                    color = textColor,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Light
-                )
-            }
 
             Row(
                 modifier = Modifier

@@ -47,16 +47,13 @@
         <item>min</item>
     </string-array>
     <string name="theme">Felület</string>
-    <string name="no_alarm">Nincs riasztás beállítva</string>
     <string name="date">Dátum</string>
     <string name="time">Időpont</string>
-    <string name="alarm">RIASZTÁS</string>
     <string name="ringtone_info">Riasztás hangja</string>
     <string name="title_activity_history">ElozmenyekActivity</string>
     <string name="action_settings">Beállítások</string>
     <string name="section_format">Heló Világ ebből a szakaszból: %1$d</string>
     <string name="menu_history">Előzmények</string>
-    <string name="not_set">Nincs beállítva</string>
     <string name="no_history">Nem lett még emlékeztető létrehozva</string>
     <string name="deleted_item">Törölve</string>
     <string name="undo">Visszavonás</string>
