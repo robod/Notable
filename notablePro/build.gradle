@@ -8,11 +8,17 @@ if (hasReleaseKeystore) {
     keystoreProperties.load(new FileInputStream(keystorePropertiesFile))
 }
 
+// La versión local usa los valores de siempre. La release toma la versión de la etiqueta vX.Y.Z.
+def releaseVersionName = (project.findProperty("releaseVersionName") ?: "1.6.1").toString().trim()
+def releaseVersionCode = (project.findProperty("releaseVersionCode") ?: "45").toString().trim().toInteger()
+
 android {
     compileSdkVersion 36
 
     defaultConfig {
         applicationId "com.icechen1.notable.pro"
+        versionCode releaseVersionCode
+        versionName releaseVersionName
         minSdkVersion 21
         targetSdkVersion 36
         multiDexEnabled true

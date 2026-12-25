@@ -25,6 +25,22 @@ jobs:
       - name: Dar permisos a gradlew
         run: chmod +x ./gradlew
 
+      - name: Calcular versión
+        id: version
+        run: |
+          version_name=""
+          version_code=""
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            version_name="${GITHUB_REF_NAME#v}"
+            if [[ ! "$version_name" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
+              echo "La etiqueta debe tener el formato vX.Y.Z" >&2
+              exit 1
+            fi
+            version_code=$((10#${BASH_REMATCH[1]} * 10000 + 10#${BASH_REMATCH[2]} * 100 + 10#${BASH_REMATCH[3]}))
+          fi
+          echo "name=$version_name" >> "$GITHUB_OUTPUT"
+          echo "code=$version_code" >> "$GITHUB_OUTPUT"
+
       - name: Preparar la clave de firma
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -50,7 +66,14 @@ jobs:
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
           ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-        run: ./gradlew assembleRelease --stacktrace
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+        run: |
+          args=()
+          if [ -n "$VERSION_NAME" ]; then
+            args+=("-PreleaseVersionName=$VERSION_NAME" "-PreleaseVersionCode=$VERSION_CODE")
+          fi
+          ./gradlew assembleRelease --stacktrace "${args[@]}"
 
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v7
