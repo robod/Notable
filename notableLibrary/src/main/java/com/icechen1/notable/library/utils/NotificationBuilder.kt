@@ -15,7 +15,6 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.preference.PreferenceManager
 import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -25,6 +24,7 @@ import com.icechen1.notable.library.MainActivity
 import com.icechen1.notable.library.DetailActivity
 import com.icechen1.notable.library.PreferencesActivity
 import com.icechen1.notable.library.R
+import com.icechen1.notable.library.defaultSharedPreferences
 import java.util.ArrayList
 import java.util.Calendar
 
@@ -231,7 +231,7 @@ class NotificationBuilder(private val cxt: Context) {
             .setVisibility(NotificationCompat.VISIBILITY_SECRET)
             .setLargeIcon(icon)
 
-        if (PreferenceManager.getDefaultSharedPreferences(cxt).getBoolean("expand_buttons", true)) {
+        if (defaultSharedPreferences(cxt).getBoolean("expand_buttons", true)) {
             notiBuilder.addAction(addAction)
             notiBuilder.addAction(
                 R.drawable.ic_action_image_edit_dark,
@@ -306,6 +306,7 @@ class NotificationBuilder(private val cxt: Context) {
      * @param item object
      */
     @SuppressLint("NewApi", "MissingPermission")
+    @Suppress("DEPRECATION")
     fun buildNotif(item: NotificationItem?, isAlarm: Boolean) {
         if (item == null || !canPostNotifications(cxt)) {
             return
@@ -344,7 +345,7 @@ class NotificationBuilder(private val cxt: Context) {
             longtext += alarmString
         }
 
-        val prefs: SharedPreferences = PreferenceManager.getDefaultSharedPreferences(cxt)
+        val prefs: SharedPreferences = defaultSharedPreferences(cxt)
         // CREATE THE INTENT TO LAUNCH EDIT
 
         val j = Intent(cxt, MainActivity::class.java)
