@@ -1,7 +1,6 @@
 package com.icechen1.notable.library
 
 import android.os.Build
-import android.preference.PreferenceManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -77,7 +76,7 @@ fun PreferencesScreen(
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val prefs = remember { PreferenceManager.getDefaultSharedPreferences(context) }
+    val prefs = remember { defaultSharedPreferences(context) }
     var version by remember { mutableIntStateOf(0) }
     var listDialogKey by remember { mutableStateOf<String?>(null) }
 
