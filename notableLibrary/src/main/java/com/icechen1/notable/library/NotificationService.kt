@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.preference.PreferenceManager
 import android.util.Log
 import com.icechen1.notable.library.utils.NotificationActionReceiver
 import com.icechen1.notable.library.utils.NotificationBuilder
@@ -90,7 +89,7 @@ object NotificationService {
     }
 
     fun refreshQuickAdd(context: Context) {
-        if (PreferenceManager.getDefaultSharedPreferences(context).getBoolean("shortcut", true)) {
+        if (defaultSharedPreferences(context).getBoolean("shortcut", true)) {
             NotificationBuilder(context).buildShortCutNotif()
         } else {
             val notificationManager =
@@ -193,7 +192,7 @@ object NotificationService {
         val datasource = NotificationDataSource(context)
         try {
             datasource.open()
-            if (PreferenceManager.getDefaultSharedPreferences(context).getBoolean("enable_history", true)) {
+            if (defaultSharedPreferences(context).getBoolean("enable_history", true)) {
                 datasource.dismissItem(id)
             } else {
                 datasource.deleteItem(id)
