@@ -30,7 +30,6 @@ object BackupHelper {
             obj.put("longtext", item.longText ?: "")
             obj.put("time", item.time)
             obj.put("icon", item.icon ?: NotificationItem.CHECKMARK_GRAY)
-            obj.put("reminder", item.reminderTime)
             obj.put("dismissed", item.dismissed)
             obj.put("pinned", item.pinned)
             array.put(obj)
@@ -58,7 +57,6 @@ object BackupHelper {
                 item.longText = obj.optString("longtext", "")
                 item.time = obj.optLong("time", System.currentTimeMillis())
                 item.icon = obj.optString("icon", NotificationItem.CHECKMARK_GRAY)
-                item.reminderTime = obj.optLong("reminder", 0)
                 item.dismissed = obj.optBoolean("dismissed", false)
                 item.pinned = obj.optBoolean("pinned", false)
                 if (item.id > 0 && datasource.restoreItem(item)) {

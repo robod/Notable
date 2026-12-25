@@ -8,13 +8,12 @@ import android.util.Log
 import com.icechen1.notable.library.NotificationService
 
 /**
- * Handles notification actions and alarm alarms without starting a background Service.
+ * Handles notification actions without starting a background Service.
  */
 class NotificationActionReceiver : BroadcastReceiver() {
 
     companion object {
         const val ACTION_DISMISS = "com.icechen1.notable.action.DISMISS"
-        const val ACTION_ALARM = "com.icechen1.notable.action.ALARM"
         const val ACTION_UNDO = "com.icechen1.notable.action.UNDO"
         const val ACTION_REFRESH_QUICKADD = "com.icechen1.notable.action.REFRESH_QUICKADD"
 
@@ -29,7 +28,6 @@ class NotificationActionReceiver : BroadcastReceiver() {
             item.longText = intent.getStringExtra("longtext")
             item.icon = intent.getStringExtra("icon")
             item.time = intent.getLongExtra("time", 0)
-            item.reminderTime = intent.getLongExtra("reminder_time", 0)
             item.dismissed = false
             return item
         }
@@ -49,7 +47,6 @@ class NotificationActionReceiver : BroadcastReceiver() {
             try {
                 when (action) {
                     ACTION_DISMISS -> NotificationService.dismissWithUndoSync(appContext, id)
-                    ACTION_ALARM -> NotificationService.createAlarmNotificationSync(appContext, id)
                     ACTION_UNDO -> NotificationService.undoDismissSync(appContext, undoItem)
                     ACTION_REFRESH_QUICKADD -> NotificationService.refreshQuickAdd(appContext)
                 }

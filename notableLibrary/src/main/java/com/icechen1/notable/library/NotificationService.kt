@@ -1,18 +1,12 @@
 package com.icechen1.notable.library
 
-import android.app.AlarmManager
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import android.util.Log
-import com.icechen1.notable.library.utils.NotificationActionReceiver
 import com.icechen1.notable.library.utils.NotificationBuilder
 import com.icechen1.notable.library.utils.NotificationDataSource
 import com.icechen1.notable.library.utils.NotificationItem
-import java.util.Calendar
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
@@ -68,12 +62,7 @@ object NotificationService {
             datasource.close()
         }
         val restoredItem = restored ?: item
-        val now = Calendar.getInstance().timeInMillis
-        val reminderTime = restoredItem.reminderTime
-        if (reminderTime > 0 && reminderTime > now) {
-            setUpNextRun(context, restoredItem)
-        }
-        NotificationBuilder(context).buildNotif(restoredItem, reminderTime > 0 && reminderTime <= now)
+        NotificationBuilder(context).buildNotif(restoredItem)
     }
 
     fun restoreAsync(context: Context) {
@@ -111,13 +100,12 @@ object NotificationService {
         val title = action.getString("title")
         val longtext = action.getString("longtext")
         val icon = action.getString("icon")
-        val reminderTime = action.getLong("reminder_time", 0)
 
         val notif: NotificationItem?
         val datasource = NotificationDataSource(context)
         try {
             datasource.open()
-            notif = datasource.createNotif(title, longtext, icon, reminderTime)
+            notif = datasource.createNotif(title, longtext, icon, 0L)
         } finally {
             datasource.close()
         }
@@ -125,7 +113,7 @@ object NotificationService {
             return
         }
 
-        NotificationBuilder(context).buildNotif(notif, false)
+        NotificationBuilder(context).buildNotif(notif)
 
         // Remove the old item when editing. It is not a completed reminder, so it must not
         // appear in the history.
@@ -144,10 +132,6 @@ object NotificationService {
                 oldNm.cancel(oldNoifId)
             }
             NotificationBuilder.updateSummary(context)
-        }
-
-        if (reminderTime > 0) {
-            setUpNextRun(context, notif)
         }
     }
 
@@ -209,61 +193,8 @@ object NotificationService {
         NotificationBuilder.updateSummary(context)
     }
 
-    fun createAlarmNotificationSync(context: Context, id: Int) {
-        val notificationManager =
-            context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-        if (notificationManager != null) {
-            notificationManager.cancel(id)
-        }
-
-        val datasource = NotificationDataSource(context)
-        try {
-            datasource.open()
-            val item = datasource.getItem(id.toLong())
-            if (item != null) {
-                NotificationBuilder(context).buildNotif(item, true)
-            }
-        } finally {
-            datasource.close()
-        }
-        NotificationBuilder.updateSummary(context)
-    }
-
-    private fun setUpNextRun(context: Context, notif: NotificationItem) {
-        // Execute the alarms at the right time
-        val intent = Intent(context, NotificationActionReceiver::class.java)
-        intent.action = NotificationActionReceiver.ACTION_ALARM
-        intent.putExtra("id", notif.id)
-
-        val pendingIntent = PendingIntent.getBroadcast(
-            context, notif.id, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        val am = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-
-        if (Build.VERSION.SDK_INT >= 19) {
-            try {
-                if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
-                    // No exact alarm permission: use an inexact alarm instead of crashing
-                    am.set(AlarmManager.RTC_WAKEUP, notif.reminderTime, pendingIntent)
-                } else {
-                    am.setExact(AlarmManager.RTC_WAKEUP, notif.reminderTime, pendingIntent)
-                }
-            } catch (e: SecurityException) {
-                Log.w(TAG, "Exact alarm not allowed, using inexact alarm", e)
-                am.set(AlarmManager.RTC_WAKEUP, notif.reminderTime, pendingIntent)
-            }
-        } else {
-            am.set(AlarmManager.RTC_WAKEUP, notif.reminderTime, pendingIntent)
-        }
-
-        Log.d(TAG, "Created alarm at: ${notif.reminderTime}")
-        Log.d(TAG, "with id: ${notif.id}")
-    }
-
     /**
-     * Recreates all pending notifications and alarms. Runs synchronously, so call it
+     * Recreates all pending notifications. Runs synchronously, so call it
      * from a worker thread or through restoreAsync().
      */
     fun restoreNotifications(context: Context) {
@@ -282,17 +213,7 @@ object NotificationService {
             if (i.dismissed) {
                 continue // do not recreate dismissed ones
             }
-
-            if (i.reminderTime > 0) {
-                // (Re)Create the alarms
-                if (i.reminderTime > Calendar.getInstance().timeInMillis) {
-                    setUpNextRun(context, i)
-                } else {
-                    build.buildNotif(i, true)
-                }
-            } else {
-                build.buildNotif(i, false)
-            }
+            build.buildNotif(i)
         }
 
         refreshQuickAdd(context)
