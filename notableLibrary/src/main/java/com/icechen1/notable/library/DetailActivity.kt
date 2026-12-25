@@ -3,7 +3,6 @@ package com.icechen1.notable.library
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
-import android.preference.PreferenceManager
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,7 +22,7 @@ class DetailActivity : FragmentActivity() {
     private var historyVisible by mutableStateOf(true)
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        darkTheme = PreferenceManager.getDefaultSharedPreferences(this)
+        darkTheme = defaultSharedPreferences(this)
             .getBoolean("dark_theme", false)
         if (darkTheme) {
             setTheme(R.style.TransDarkAppTheme)
@@ -60,7 +59,7 @@ class DetailActivity : FragmentActivity() {
     }
 
     private fun refreshHistoryVisibility() {
-        historyVisible = PreferenceManager.getDefaultSharedPreferences(this)
+        historyVisible = defaultSharedPreferences(this)
             .getBoolean("enable_history", true)
     }
 

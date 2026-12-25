@@ -1,5 +1,6 @@
 package com.icechen1.notable.library
 
+import android.app.Activity
 import android.app.LocaleManager
 import android.content.Context
 import android.content.Intent
@@ -9,9 +10,9 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
-import android.preference.PreferenceManager
 import android.widget.Toast
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.FragmentActivity
 import com.icechen1.notable.library.utils.BackupHelper
 import com.icechen1.notable.library.utils.DynamicColorsHelper
@@ -19,14 +20,40 @@ import java.io.ByteArrayOutputStream
 
 class PreferencesActivity : FragmentActivity() {
 
-    companion object {
-        private const val REQUEST_EXPORT = 2001
-        private const val REQUEST_IMPORT = 2002
-        private const val REQUEST_RINGTONE = 2003
+    private val exportLauncher = registerForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        handleBackupResult(uri, true)
+    }
+
+    private val importLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        handleBackupResult(uri, false)
+    }
+
+    private val ringtoneLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode != Activity.RESULT_OK) {
+            return@registerForActivityResult
+        }
+        val data = result.data ?: return@registerForActivityResult
+        val uri: Uri? = if (Build.VERSION.SDK_INT >= 33) {
+            data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri::class.java)
+        } else {
+            @Suppress("DEPRECATION")
+            data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+        }
+        val value = uri?.toString() ?: ""
+        defaultSharedPreferences(this)
+            .edit()
+            .putString("notification_sound", value)
+            .apply()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val prefs = defaultSharedPreferences(this)
         val darkTheme = prefs.getBoolean("dark_theme", false)
         if (darkTheme) {
             setTheme(R.style.AppThemeDark)
@@ -69,21 +96,14 @@ class PreferencesActivity : FragmentActivity() {
 
     private fun requestBackup(exporting: Boolean) {
         if (exporting) {
-            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
-            intent.addCategory(Intent.CATEGORY_OPENABLE)
-            intent.type = "application/json"
-            intent.putExtra(Intent.EXTRA_TITLE, "notable-backup.json")
-            startActivityForResult(intent, REQUEST_EXPORT)
+            exportLauncher.launch("notable-backup.json")
         } else {
-            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
-            intent.addCategory(Intent.CATEGORY_OPENABLE)
-            intent.type = "*/*"
-            startActivityForResult(intent, REQUEST_IMPORT)
+            importLauncher.launch(arrayOf("*/*"))
         }
     }
 
     private fun pickRingtone() {
-        val prefs = PreferenceManager.getDefaultSharedPreferences(this)
+        val prefs = defaultSharedPreferences(this)
         val current = prefs.getString("notification_sound", null)
         val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER)
         intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION)
@@ -93,30 +113,13 @@ class PreferencesActivity : FragmentActivity() {
             RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
             if (current.isNullOrEmpty()) null else Uri.parse(current)
         )
-        startActivityForResult(intent, REQUEST_RINGTONE)
+        ringtoneLauncher.launch(intent)
     }
 
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_RINGTONE) {
-            if (resultCode == RESULT_OK && data != null) {
-                val uri: Uri? = data.getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
-                val value = uri?.toString() ?: ""
-                PreferenceManager.getDefaultSharedPreferences(this)
-                    .edit()
-                    .putString("notification_sound", value)
-                    .apply()
-            }
+    private fun handleBackupResult(uri: Uri?, exporting: Boolean) {
+        if (uri == null) {
             return
         }
-        if (resultCode != RESULT_OK || data == null || data.data == null) {
-            return
-        }
-        if (requestCode != REQUEST_EXPORT && requestCode != REQUEST_IMPORT) {
-            return
-        }
-        val uri: Uri = data.data!!
-        val exporting = requestCode == REQUEST_EXPORT
         val appContext: Context = applicationContext
         Thread {
             var message: String

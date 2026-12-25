@@ -7,7 +7,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
-import android.preference.PreferenceManager
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
@@ -30,7 +29,7 @@ class HistoryActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        darkTheme = PreferenceManager.getDefaultSharedPreferences(this)
+        darkTheme = defaultSharedPreferences(this)
             .getBoolean("dark_theme", false)
         if (darkTheme) {
             setTheme(R.style.AppThemeDark)
