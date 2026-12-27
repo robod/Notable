@@ -78,8 +78,8 @@ jobs:
       - name: Subir APK como artefacto
         uses: actions/upload-artifact@v7
         with:
-          name: notablePro-release-apk
-          path: "notablePro/build/outputs/apk/release/*.apk"
+          name: notableR-release-apk
+          path: "notableR/build/outputs/apk/release/*.apk"
 
       - name: Publicar en GitHub Releases
         if: startsWith(github.ref, 'refs/tags/')
@@ -87,6 +87,6 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "$GITHUB_REF_NAME" \
-            notablePro/build/outputs/apk/release/notablePro-release.apk \
+            notableR/build/outputs/apk/release/notableR-release.apk \
             --title "$GITHUB_REF_NAME" \
             --generate-notes
