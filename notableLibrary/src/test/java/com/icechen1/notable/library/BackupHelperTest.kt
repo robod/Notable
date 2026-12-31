@@ -105,7 +105,7 @@ class BackupHelperTest {
             {"version":1,"items":[
               {"id":7,"title":"Imported","longtext":"Body","time":1000,"icon":"checkmark_red",
                "dismissed":false,"pinned":true}
-            ]
+            ]}
         """.trimIndent()
         val result = BackupHelper.importJson(context, json)
         assertEquals(1, result.imported)
