@@ -10,6 +10,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -34,12 +35,51 @@ class BackupHelperTest {
         context.deleteDatabase("notifs.db")
     }
 
+    private fun countItems(): Int {
+        val db = NotificationDataSource(context)
+        return try {
+            db.open()
+            db.getAllItems().size
+        } finally {
+            db.close()
+        }
+    }
+
+    private fun seedItem(id: Int, title: String, reminder: Long = 0L) {
+        val item = NotificationItem()
+        item.id = id
+        item.title = title
+        item.longText = ""
+        item.time = 1000L
+        item.icon = NotificationItem.CHECKMARK_GRAY
+        item.reminderTime = reminder
+        val db = NotificationDataSource(context)
+        try {
+            db.open()
+            assertTrue(db.restoreItem(item))
+        } finally {
+            db.close()
+        }
+    }
+
+    private fun assertRejected(json: String) {
+        var failed = false
+        try {
+            BackupHelper.importJson(context, json)
+        } catch (e: BackupHelper.BackupException) {
+            failed = true
+        }
+        assertTrue("Backup should be rejected: $json", failed)
+    }
+
     @Test
     fun exportContainsAllFields() {
         val db = NotificationDataSource(context)
         try {
             db.open()
-            val item = db.createNotif("Title", "Long text", NotificationItem.CHECKMARK_ORANGE, 0L)!!
+            val item = db.createNotif(
+                "Title", "Long text", NotificationItem.CHECKMARK_ORANGE, 4321L
+            )!!
             db.setPinned(item.id.toLong(), true)
             db.setDismissed(item.id.toLong(), true)
         } finally {
@@ -47,29 +87,28 @@ class BackupHelperTest {
         }
 
         val root = JSONObject(BackupHelper.exportJson(context))
-        assertEquals(1, root.getInt("version"))
+        assertEquals(BackupHelper.VERSION, root.getInt("version"))
         val items = root.getJSONArray("items")
         assertEquals(1, items.length())
         val obj = items.getJSONObject(0)
         assertEquals("Title", obj.getString("title"))
         assertEquals("Long text", obj.getString("longtext"))
         assertEquals(NotificationItem.CHECKMARK_ORANGE, obj.getString("icon"))
-        assertFalse(obj.has("reminder"))
+        assertEquals(4321L, obj.getLong("reminder"))
         assertTrue(obj.getBoolean("dismissed"))
         assertTrue(obj.getBoolean("pinned"))
     }
 
     @Test
-    fun importIntoEmptyDatabaseCreatesItems() {
-        context.deleteDatabase("notifs.db")
+    fun importOldVersionKeepsReminderZero() {
         val json = """
             {"version":1,"items":[
               {"id":7,"title":"Imported","longtext":"Body","time":1000,"icon":"checkmark_red",
-               "reminder":2000,"dismissed":false,"pinned":true}
+               "dismissed":false,"pinned":true}
             ]}
         """.trimIndent()
-        val imported = BackupHelper.importJson(context, json)
-        assertEquals(1, imported)
+        val result = BackupHelper.importJson(context, json)
+        assertEquals(1, result.imported)
 
         val db = NotificationDataSource(context)
         val item: NotificationItem?
@@ -89,13 +128,150 @@ class BackupHelperTest {
     }
 
     @Test
-    fun invalidBackupThrows() {
+    fun importCurrentVersionKeepsReminderTime() {
+        val json = """
+            {"version":2,"items":[
+              {"id":8,"title":"Timed","longtext":"","time":1000,"icon":"checkmark_green",
+               "reminder":2000,"dismissed":false,"pinned":false}
+            ]}
+        """.trimIndent()
+        val result = BackupHelper.importJson(context, json)
+        assertEquals(1, result.imported)
+
+        val db = NotificationDataSource(context)
+        val item: NotificationItem?
+        try {
+            db.open()
+            item = db.getItem(8L)
+        } finally {
+            db.close()
+        }
+        assertNotNull(item)
+        assertEquals(2000L, item!!.reminderTime)
+    }
+
+    @Test
+    fun importWithExistingIdAddsNewItemByDefault() {
+        seedItem(7, "Original")
+        val json = """
+            {"version":2,"items":[
+              {"id":7,"title":"Imported","longtext":"Body","time":1000,"icon":"checkmark_gray",
+               "reminder":2000,"dismissed":false,"pinned":false}
+            ]}
+        """.trimIndent()
+        val result = BackupHelper.importJson(context, json)
+        assertEquals(1, result.imported)
+        assertEquals(1, result.added)
+        assertEquals(0, result.replaced)
+        assertEquals(2, countItems())
+
+        val db = NotificationDataSource(context)
+        try {
+            db.open()
+            val original = db.getItem(7L)
+            assertNotNull(original)
+            assertEquals("Original", original!!.title)
+            val imported = db.getAllItems().first { it.title == "Imported" }
+            assertNotEquals(7, imported.id)
+            assertEquals(2000L, imported.reminderTime)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun importReplaceOverwritesExisting() {
+        seedItem(7, "Original")
+        val json = """
+            {"version":2,"items":[
+              {"id":7,"title":"Imported","longtext":"Body","time":1000,"icon":"checkmark_gray",
+               "reminder":2000,"dismissed":false,"pinned":false}
+            ]}
+        """.trimIndent()
+        val result = BackupHelper.importJson(
+            context, json, BackupHelper.ImportMode.REPLACE_EXISTING
+        )
+        assertEquals(1, result.imported)
+        assertEquals(0, result.added)
+        assertEquals(1, result.replaced)
+        assertEquals(1, countItems())
+
+        val db = NotificationDataSource(context)
+        try {
+            db.open()
+            assertEquals("Imported", db.getItem(7L)!!.title)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun analyzeCountsNewAndExisting() {
+        seedItem(7, "Original")
+        val json = """
+            {"version":2,"items":[
+              {"id":7,"title":"A","longtext":"","time":1000,"icon":"checkmark_gray"},
+              {"id":8,"title":"B","longtext":"","time":1000,"icon":"checkmark_gray"}
+            ]}
+        """.trimIndent()
+        val plan = BackupHelper.analyzeImport(context, json)
+        assertEquals(1, plan.newCount)
+        assertEquals(1, plan.existingCount)
+        assertEquals(2, plan.items.size)
+        // Only reading the plan must not change the database.
+        assertEquals(1, countItems())
+    }
+
+    @Test
+    fun invalidBackupsAreRejected() {
+        assertRejected("")
+        assertRejected("not json")
+        assertRejected("""{"items":[]}""")
+        assertRejected("""{"version":3,"items":[]}""")
+        assertRejected("""{"version":2}""")
+        assertRejected("""{"version":2,"items":[1]}""")
+        assertRejected(
+            """{"version":2,"items":[{"id":0,"title":"No id","longtext":""}]}"""
+        )
+        assertRejected(
+            """{"version":2,"items":[{"id":1,"title":123,"longtext":""}]}"""
+        )
+        assertRejected(
+            """{"version":2,"items":[
+                {"id":1,"title":"A","longtext":""},
+                {"id":1,"title":"B","longtext":""}
+            ]}"""
+        )
+        assertEquals(0, countItems())
+    }
+
+    @Test
+    fun failedImportRollsBackWholeBatch() {
+        val first = NotificationItem().apply {
+            id = 5
+            title = "First"
+            longText = ""
+            time = 1000L
+        }
+        val second = NotificationItem().apply {
+            id = 5
+            title = "Second"
+            longText = ""
+            time = 2000L
+        }
+        val db = NotificationDataSource(context)
         var failed = false
         try {
-            BackupHelper.importJson(context, "not json")
-        } catch (e: Exception) {
-            failed = true
+            db.open()
+            try {
+                db.restoreItems(listOf(first, second), replace = false)
+            } catch (e: Exception) {
+                failed = true
+            }
+        } finally {
+            db.close()
         }
         assertTrue(failed)
+        assertEquals(0, countItems())
     }
 }
