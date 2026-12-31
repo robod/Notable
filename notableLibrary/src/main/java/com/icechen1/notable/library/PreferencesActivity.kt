@@ -13,12 +13,23 @@ import android.os.LocaleList
 import android.widget.Toast
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.fragment.app.FragmentActivity
 import com.icechen1.notable.library.utils.BackupHelper
 import com.icechen1.notable.library.utils.DynamicColorsHelper
 import java.io.ByteArrayOutputStream
+import java.io.FileOutputStream
+import java.io.IOException
 
 class PreferencesActivity : FragmentActivity() {
+
+    companion object {
+        private const val MAX_BACKUP_BYTES = 5 * 1024 * 1024
+    }
+
+    private var pendingImport by mutableStateOf<BackupHelper.ImportPlan?>(null)
 
     private val exportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -72,7 +83,10 @@ class PreferencesActivity : FragmentActivity() {
                 onExport = { requestBackup(true) },
                 onImport = { requestBackup(false) },
                 onRingtone = { pickRingtone() },
-                onBack = { finish() }
+                onBack = { finish() },
+                pendingImport = pendingImport,
+                onConfirmImport = { mode -> confirmImport(mode) },
+                onDismissImport = { pendingImport = null }
             )
         }
     }
@@ -121,49 +135,123 @@ class PreferencesActivity : FragmentActivity() {
             return
         }
         val appContext: Context = applicationContext
-        Thread {
-            var message: String
-            try {
-                if (exporting) {
+        if (exporting) {
+            Thread {
+                val message: String
+                try {
                     val json = BackupHelper.exportJson(appContext)
-                    val out = appContext.contentResolver.openOutputStream(uri, "wt")
-                        ?: throw Exception("No output stream")
-                    try {
-                        out.write(json.toByteArray(Charsets.UTF_8))
-                    } finally {
-                        out.close()
-                    }
+                    writeBackup(appContext, uri, json)
                     message = appContext.getString(R.string.export_done)
-                } else {
-                    val input = appContext.contentResolver.openInputStream(uri)
-                        ?: throw Exception("No input stream")
-                    val buffer = ByteArrayOutputStream()
-                    val chunk = ByteArray(4096)
-                    try {
-                        var read = input.read(chunk)
-                        while (read != -1) {
-                            buffer.write(chunk, 0, read)
-                            read = input.read(chunk)
-                        }
-                    } finally {
-                        input.close()
+                } catch (e: Exception) {
+                    message = appContext.getString(R.string.export_error)
+                }
+                showToast(message)
+            }.start()
+        } else {
+            Thread {
+                try {
+                    val json = readBackupText(appContext, uri)
+                    val plan = BackupHelper.analyzeImport(appContext, json)
+                    runOnUiThread {
+                        pendingImport = plan
                     }
-                    val count = BackupHelper.importJson(
-                        appContext,
-                        String(buffer.toByteArray(), Charsets.UTF_8)
+                } catch (e: Exception) {
+                    showToast(appContext.getString(R.string.import_error))
+                }
+            }.start()
+        }
+    }
+
+    private fun confirmImport(mode: BackupHelper.ImportMode) {
+        val plan = pendingImport ?: return
+        pendingImport = null
+        val appContext: Context = applicationContext
+        Thread {
+            val message: String
+            try {
+                val result = BackupHelper.importItems(appContext, plan.items, mode)
+                NotificationService.restoreAsync(appContext)
+                message = if (result.replaced > 0) {
+                    appContext.getString(
+                        R.string.import_done_replaced,
+                        result.imported,
+                        result.replaced
                     )
-                    NotificationService.restoreAsync(appContext)
-                    message = appContext.getString(R.string.import_done, count)
+                } else {
+                    appContext.getString(R.string.import_done, result.imported)
                 }
             } catch (e: Exception) {
-                message = appContext.getString(
-                    if (exporting) R.string.export_error else R.string.import_error
-                )
+                message = appContext.getString(R.string.import_error)
             }
-            runOnUiThread {
-                Toast.makeText(this@PreferencesActivity, message, Toast.LENGTH_LONG).show()
-            }
+            showToast(message)
         }.start()
+    }
+
+    /**
+     * Writes the full JSON text at once and flushes it to disk, so a failed
+     * export does not leave a half-written file.
+     */
+    private fun writeBackup(context: Context, uri: Uri, json: String) {
+        val bytes = json.toByteArray(Charsets.UTF_8)
+        if (bytes.isEmpty()) {
+            throw IOException("Empty backup")
+        }
+        val descriptor = try {
+            context.contentResolver.openFileDescriptor(uri, "rwt")
+        } catch (e: Exception) {
+            null
+        }
+        if (descriptor != null) {
+            try {
+                FileOutputStream(descriptor.fileDescriptor).use { out ->
+                    out.write(bytes)
+                    out.flush()
+                    out.fd.sync()
+                }
+            } finally {
+                descriptor.close()
+            }
+        } else {
+            val out = context.contentResolver.openOutputStream(uri, "wt")
+                ?: throw IOException("No output stream")
+            out.use { stream ->
+                stream.write(bytes)
+                stream.flush()
+            }
+        }
+    }
+
+    private fun readBackupText(context: Context, uri: Uri): String {
+        val input = context.contentResolver.openInputStream(uri)
+            ?: throw IOException("No input stream")
+        val buffer = ByteArrayOutputStream()
+        val chunk = ByteArray(8192)
+        var total = 0
+        try {
+            while (true) {
+                val read = input.read(chunk)
+                if (read == -1) {
+                    break
+                }
+                total += read
+                if (total > MAX_BACKUP_BYTES) {
+                    throw IOException("Backup file too large")
+                }
+                buffer.write(chunk, 0, read)
+            }
+        } finally {
+            input.close()
+        }
+        return String(buffer.toByteArray(), Charsets.UTF_8)
+    }
+
+    private fun showToast(message: String) {
+        runOnUiThread {
+            if (isFinishing || (Build.VERSION.SDK_INT >= 17 && isDestroyed)) {
+                return@runOnUiThread
+            }
+            Toast.makeText(this@PreferencesActivity, message, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun applyAppLanguage(languageTag: String) {

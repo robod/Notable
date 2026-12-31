@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.icechen1.notable.library.utils.BackupHelper
 
 private val FALLBACK_PRIMARY = 0xFF0099CC.toInt()
 
@@ -73,7 +74,10 @@ fun PreferencesScreen(
     onExport: () -> Unit,
     onImport: () -> Unit,
     onRingtone: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    pendingImport: BackupHelper.ImportPlan? = null,
+    onConfirmImport: (BackupHelper.ImportMode) -> Unit = {},
+    onDismissImport: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val prefs = remember { defaultSharedPreferences(context) }
@@ -300,6 +304,53 @@ fun PreferencesScreen(
                 )
             }
         }
+    }
+
+    val importPlan = pendingImport
+    if (importPlan != null) {
+        AlertDialog(
+            onDismissRequest = onDismissImport,
+            title = { Text(stringResource(R.string.import_dialog_title)) },
+            confirmButton = {
+                Row {
+                    if (importPlan.existingCount > 0) {
+                        TextButton(onClick = {
+                            onConfirmImport(BackupHelper.ImportMode.REPLACE_EXISTING)
+                        }) {
+                            Text(stringResource(R.string.import_replace), color = primaryColor)
+                        }
+                    }
+                    TextButton(onClick = {
+                        onConfirmImport(BackupHelper.ImportMode.KEEP_EXISTING)
+                    }) {
+                        Text(stringResource(R.string.import_confirm), color = primaryColor)
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDismissImport) {
+                    Text(stringResource(android.R.string.cancel), color = primaryColor)
+                }
+            },
+            text = {
+                Column {
+                    Text(
+                        text = stringResource(
+                            R.string.import_dialog_summary,
+                            importPlan.newCount,
+                            importPlan.existingCount
+                        ),
+                        color = textColor
+                    )
+                    Spacer(modifier = Modifier.heightIn(min = 8.dp))
+                    Text(
+                        text = stringResource(R.string.import_dialog_note),
+                        color = summaryColor,
+                        fontSize = 14.sp
+                    )
+                }
+            }
+        )
     }
 
     val openDialog = listDialogKey
