@@ -22,6 +22,8 @@ import com.icechen1.notable.library.utils.NotificationItem
 object NotableWidget {
     const val MAX_ROWS = 5
     const val ACTION_DATABASE_CHANGED = "com.icechen1.notable.DATABASE_CHANGED"
+    private const val CHROME_DP = 90
+    private const val ROW_HEIGHT_DP = 30
 
     private const val REQUEST_OPEN = 1000
     private const val REQUEST_ADD = 1001
@@ -39,6 +41,16 @@ object NotableWidget {
             )
     }
 
+    /**
+     * Number of reminder rows that fit in a widget of the given height.
+     */
+    fun maxRowsForHeight(heightDp: Int): Int {
+        if (heightDp <= 0) {
+            return MAX_ROWS
+        }
+        return ((heightDp - CHROME_DP) / ROW_HEIGHT_DP).coerceIn(0, MAX_ROWS)
+    }
+
     fun updateAll(context: Context) {
         val manager = AppWidgetManager.getInstance(context) ?: return
         val ids = manager.getAppWidgetIds(
@@ -49,7 +61,9 @@ object NotableWidget {
         }
         val items = loadItems(context)
         for (id in ids) {
-            manager.updateAppWidget(id, buildViews(context, items))
+            val options = manager.getAppWidgetOptions(id)
+            val heightDp = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 0) ?: 0
+            manager.updateAppWidget(id, buildViews(context, items, maxRowsForHeight(heightDp)))
         }
     }
 
@@ -63,7 +77,11 @@ object NotableWidget {
         }
     }
 
-    fun buildViews(context: Context, allItems: List<NotificationItem>): RemoteViews {
+    fun buildViews(
+        context: Context,
+        allItems: List<NotificationItem>,
+        maxRows: Int = MAX_ROWS
+    ): RemoteViews {
         val views = RemoteViews(context.packageName, R.layout.widget_notable)
         val active = activeItems(allItems)
         val total = active.size
@@ -98,7 +116,7 @@ object NotableWidget {
             if (total == 0) View.VISIBLE else View.GONE
         )
 
-        for (item in active.take(MAX_ROWS)) {
+        for (item in active.take(maxRows.coerceIn(0, MAX_ROWS))) {
             val row = RemoteViews(context.packageName, R.layout.widget_note_row)
             val title = item.title?.takeIf { it.isNotEmpty() }
                 ?: context.getString(R.string.app_name)

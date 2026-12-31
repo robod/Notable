@@ -9,8 +9,8 @@ if (hasReleaseKeystore) {
 }
 
 // La versión local usa los valores de siempre. La release toma la versión de la etiqueta vX.Y.Z.
-def releaseVersionName = (project.findProperty("releaseVersionName") ?: "1.6.1").toString().trim()
-def releaseVersionCode = (project.findProperty("releaseVersionCode") ?: "45").toString().trim().toInteger()
+def releaseVersionName = (project.findProperty("releaseVersionName") ?: "1.6.2").toString().trim()
+def releaseVersionCode = (project.findProperty("releaseVersionCode") ?: "10602").toString().trim().toInteger()
 
 android {
     compileSdkVersion 36
