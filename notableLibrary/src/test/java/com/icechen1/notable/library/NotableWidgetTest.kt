@@ -71,6 +71,14 @@ class NotableWidgetTest {
     }
 
     @Test
+    fun maxRowsFollowsWidgetHeight() {
+        assertEquals(0, NotableWidget.maxRowsForHeight(80))
+        assertEquals(1, NotableWidget.maxRowsForHeight(140))
+        assertEquals(3, NotableWidget.maxRowsForHeight(180))
+        assertEquals(NotableWidget.MAX_ROWS, NotableWidget.maxRowsForHeight(400))
+    }
+
+    @Test
     fun buildViewsWorksWithEmptyAndLongLists() {
         val context: Context = ApplicationProvider.getApplicationContext()
         assertNotNull(NotableWidget.buildViews(context, emptyList()))

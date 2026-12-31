@@ -105,7 +105,7 @@ class BackupHelperTest {
             {"version":1,"items":[
               {"id":7,"title":"Imported","longtext":"Body","time":1000,"icon":"checkmark_red",
                "dismissed":false,"pinned":true}
-            ]}
+            ]
         """.trimIndent()
         val result = BackupHelper.importJson(context, json)
         assertEquals(1, result.imported)
@@ -228,6 +228,13 @@ class BackupHelperTest {
         assertRejected("not json")
         assertRejected("""{"items":[]}""")
         assertRejected("""{"version":3,"items":[]}""")
+        assertRejected("""{"version":2.9,"items":[]}""")
+        assertRejected(
+            """{"version":2,"items":[{"id":1,"title":"A","longtext":"","time":1.5}]}"""
+        )
+        assertRejected(
+            """{"version":2,"items":[{"id":1,"title":"A","longtext":"","reminder":2.5}]}"""
+        )
         assertRejected("""{"version":2}""")
         assertRejected("""{"version":2,"items":[1]}""")
         assertRejected(
