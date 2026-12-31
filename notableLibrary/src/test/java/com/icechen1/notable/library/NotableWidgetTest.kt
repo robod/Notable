@@ -1,14 +1,19 @@
 package com.icechen1.notable.library
 
+import android.app.Application
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
+import com.icechen1.notable.library.utils.NotificationDataSource
 import com.icechen1.notable.library.utils.NotificationItem
 import com.icechen1.notable.library.widget.NotableWidget
+import com.icechen1.notable.library.widget.NotableWidgetProvider
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
@@ -43,6 +48,26 @@ class NotableWidgetTest {
         )
         val active = NotableWidget.activeItems(items)
         assertEquals(listOf(4, 3, 1), active.map { it.id })
+    }
+
+    @Test
+    fun dismissingSendsExplicitBroadcastToWidget() {
+        val app: Application = ApplicationProvider.getApplicationContext()
+        val db = NotificationDataSource(app)
+        val item: NotificationItem
+        try {
+            db.open()
+            item = db.createNotif("Note", "", NotificationItem.CHECKMARK_GRAY, 0L)!!
+            db.setDismissed(item.id.toLong(), true)
+        } finally {
+            db.close()
+        }
+
+        val explicit = shadowOf(app).broadcastIntents.filter {
+            it.component?.className == NotableWidgetProvider::class.java.name &&
+                it.action == NotableWidget.ACTION_DATABASE_CHANGED
+        }
+        assertTrue("Widget must get an explicit database change broadcast", explicit.isNotEmpty())
     }
 
     @Test
