@@ -49,6 +49,7 @@ class NotificationDataSource(context: Context) {
         if (insertId == -1L) {
             return null
         }
+        notifyChanged()
         val cursor = database!!.query(
             SQLiteHelper.TABLE_NOTIFS,
             allColumns, SQLiteHelper.COLUMN_ID + " = " + insertId, null,
@@ -95,8 +96,87 @@ class NotificationDataSource(context: Context) {
         if (item == null) {
             return false
         }
+        val values = itemValues(item, includeId = true)
+        val rowId = database!!.insertWithOnConflict(
+            SQLiteHelper.TABLE_NOTIFS, null, values,
+            SQLiteDatabase.CONFLICT_REPLACE
+        )
+        notifyChanged()
+        return rowId != -1L
+    }
+
+    /**
+     * Returns the ids of all reminders, active and dismissed.
+     */
+    fun getAllIds(): Set<Int> {
+        return idsIn(database!!)
+    }
+
+    /**
+     * Inserts a list of reminders in one transaction. When [replace] is false,
+     * reminders whose id already exists are inserted with a new id, so current
+     * reminders are never overwritten. Throws on failure and rolls back all
+     * inserts.
+     */
+    fun restoreItems(items: List<NotificationItem>, replace: Boolean): Int {
+        if (items.isEmpty()) {
+            return 0
+        }
+        val db = database!!
+        var inserted = 0
+        db.beginTransaction()
+        try {
+            if (replace) {
+                for (item in items) {
+                    val rowId = db.insertWithOnConflict(
+                        SQLiteHelper.TABLE_NOTIFS, null,
+                        itemValues(item, includeId = true),
+                        SQLiteDatabase.CONFLICT_REPLACE
+                    )
+                    if (rowId == -1L) {
+                        throw IllegalStateException("Could not import reminder")
+                    }
+                    inserted++
+                }
+            } else {
+                val existingIds = idsIn(db)
+                val fresh = items.filter { it.id !in existingIds }
+                val colliding = items.filter { it.id in existingIds }
+                // Insert explicit ids first. Then new auto ids are always above them.
+                for (item in fresh) {
+                    val rowId = db.insertOrThrow(
+                        SQLiteHelper.TABLE_NOTIFS, null,
+                        itemValues(item, includeId = true)
+                    )
+                    if (rowId == -1L) {
+                        throw IllegalStateException("Could not import reminder")
+                    }
+                    inserted++
+                }
+                for (item in colliding) {
+                    val rowId = db.insertOrThrow(
+                        SQLiteHelper.TABLE_NOTIFS, null,
+                        itemValues(item, includeId = false)
+                    )
+                    if (rowId == -1L) {
+                        throw IllegalStateException("Could not import reminder")
+                    }
+                    inserted++
+                }
+            }
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        notifyChanged()
+        return inserted
+    }
+
+    private fun itemValues(item: NotificationItem, includeId: Boolean): ContentValues {
         val values = ContentValues()
-        values.put(SQLiteHelper.COLUMN_ID, item.id)
+        if (includeId) {
+            values.put(SQLiteHelper.COLUMN_ID, item.id)
+        }
         values.put(SQLiteHelper.COLUMN_TITLE, item.title ?: "")
         values.put(SQLiteHelper.COLUMN_LONGTEXT, item.longText ?: "")
         values.put(SQLiteHelper.COLUMN_TIME, item.time)
@@ -104,12 +184,23 @@ class NotificationDataSource(context: Context) {
         values.put(SQLiteHelper.COLUMN_REMINDER_TIME, item.reminderTime)
         values.put(SQLiteHelper.COLUMN_DISMISSED, if (item.dismissed) 1 else 0)
         values.put(SQLiteHelper.COLUMN_PINNED, if (item.pinned) 1 else 0)
-        val rowId = database!!.insertWithOnConflict(
-            SQLiteHelper.TABLE_NOTIFS, null, values,
-            SQLiteDatabase.CONFLICT_REPLACE
+        return values
+    }
+
+    private fun idsIn(db: SQLiteDatabase): Set<Int> {
+        val ids = HashSet<Int>()
+        val cursor = db.query(
+            SQLiteHelper.TABLE_NOTIFS,
+            arrayOf(SQLiteHelper.COLUMN_ID), null, null, null, null, null
         )
-        notifyChanged()
-        return rowId != -1L
+        try {
+            while (cursor.moveToNext()) {
+                ids.add(cursor.getInt(0))
+            }
+        } finally {
+            cursor.close()
+        }
+        return ids
     }
 
     fun deleteDismissed(): Int {
@@ -143,6 +234,7 @@ class NotificationDataSource(context: Context) {
 
     fun deleteItem(id: Int) {
         database!!.delete(SQLiteHelper.TABLE_NOTIFS, SQLiteHelper.COLUMN_ID + " = " + id, null)
+        notifyChanged()
     }
 
     fun getAllItems(): List<NotificationItem> {
