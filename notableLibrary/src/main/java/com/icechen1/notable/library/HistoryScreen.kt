@@ -62,6 +62,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -179,7 +182,7 @@ fun HistoryScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(backIcon),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.back),
                             tint = Color.White
                         )
                     }
@@ -330,8 +333,17 @@ private fun SwipeableHistoryRow(
                 onSwiped()
             }
         }
+        val deleteLabel = stringResource(R.string.delete)
         SwipeToDismissBox(
             state = state,
+            modifier = Modifier.semantics {
+                customActions = listOf(
+                    CustomAccessibilityAction(deleteLabel) {
+                        onSwiped()
+                        true
+                    }
+                )
+            },
             backgroundContent = {},
             enableDismissFromStartToEnd = true,
             enableDismissFromEndToStart = true
@@ -441,7 +453,7 @@ private fun HistoryRow(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
                         painter = painterResource(dateIcon),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.date),
                         tint = Color.Unspecified,
                         modifier = Modifier.size(16.dp)
                     )
