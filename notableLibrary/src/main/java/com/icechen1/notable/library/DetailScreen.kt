@@ -178,7 +178,7 @@ fun DetailScreen(
                     IconButton(onClick = { menuExpanded = true }) {
                         Icon(
                             painter = painterResource(R.drawable.ic_menu_moreoverflow_normal_holo_dark),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.more_options),
                             tint = Color.White
                         )
                     }

@@ -3,7 +3,6 @@ package com.icechen1.notable.library
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +14,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,6 +45,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -149,7 +150,7 @@ fun MainScreen(
                 IconButton(onClick = { menuExpanded = true }) {
                     Icon(
                         painter = painterResource(overflowIcon),
-                        contentDescription = null,
+                        contentDescription = stringResource(R.string.more_options),
                         tint = Color.White
                     )
                 }
@@ -176,24 +177,28 @@ fun MainScreen(
         ) {
             CheckmarkButton(
                 iconRes = R.drawable.ic_checkmark_gray,
+                contentDescription = stringResource(R.string.color_gray),
                 selected = icon == NotificationItem.CHECKMARK_GRAY,
                 onClick = { icon = NotificationItem.CHECKMARK_GRAY },
                 modifier = Modifier.weight(1f)
             )
             CheckmarkButton(
                 iconRes = R.drawable.ic_checkmark_green,
+                contentDescription = stringResource(R.string.color_green),
                 selected = icon == NotificationItem.CHECKMARK_GREEN,
                 onClick = { icon = NotificationItem.CHECKMARK_GREEN },
                 modifier = Modifier.weight(1f)
             )
             CheckmarkButton(
                 iconRes = R.drawable.ic_checkmark_orange,
+                contentDescription = stringResource(R.string.color_orange),
                 selected = icon == NotificationItem.CHECKMARK_ORANGE,
                 onClick = { icon = NotificationItem.CHECKMARK_ORANGE },
                 modifier = Modifier.weight(1f)
             )
             CheckmarkButton(
                 iconRes = R.drawable.ic_checkmark_red,
+                contentDescription = stringResource(R.string.color_red),
                 selected = icon == NotificationItem.CHECKMARK_RED,
                 onClick = { icon = NotificationItem.CHECKMARK_RED },
                 modifier = Modifier.weight(1f)
@@ -292,6 +297,7 @@ fun MainScreen(
 @Composable
 private fun CheckmarkButton(
     iconRes: Int,
+    contentDescription: String,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -300,13 +306,13 @@ private fun CheckmarkButton(
         modifier = modifier
             .clip(RoundedCornerShape(3.dp))
             .background(if (selected) Color(SELECTED_BACKGROUND) else Color.Transparent)
-            .clickable(onClick = onClick)
+            .selectable(selected = selected, onClick = onClick, role = Role.RadioButton)
             .padding(vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Image(
             painter = painterResource(iconRes),
-            contentDescription = null
+            contentDescription = contentDescription
         )
     }
 }
