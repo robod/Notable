@@ -378,6 +378,7 @@ class NotificationBuilder(private val cxt: Context) {
             .setContentText(secondLine)
             .setSmallIcon(smallicon)
             .setContentIntent(pIntent)
+            .setOnlyAlertOnce(true)
             .setStyle(NotificationCompat.BigTextStyle().bigText(longtext))
             .setTicker(tickerText)
             .setPriority(Notification.PRIORITY_HIGH)
