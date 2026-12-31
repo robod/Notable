@@ -7,6 +7,8 @@ import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
+import com.icechen1.notable.library.widget.NotableWidget
+import com.icechen1.notable.library.widget.NotableWidgetProvider
 import java.util.ArrayList
 import java.util.Calendar
 
@@ -84,9 +86,15 @@ class NotificationDataSource(context: Context) {
     private fun notifyChanged() {
         // broadcast db change (only inside this app)
         val intent = Intent()
-        intent.action = "com.icechen1.notable.DATABASE_CHANGED"
+        intent.action = NotableWidget.ACTION_DATABASE_CHANGED
         intent.setPackage(mContext.packageName)
         mContext.sendBroadcast(intent)
+
+        // Android 14+ does not deliver implicit broadcasts to non-exported
+        // receivers. Send the widget an explicit broadcast so it always refreshes.
+        val widgetIntent = Intent(mContext, NotableWidgetProvider::class.java)
+        widgetIntent.action = NotableWidget.ACTION_DATABASE_CHANGED
+        mContext.sendBroadcast(widgetIntent)
     }
 
     /**
