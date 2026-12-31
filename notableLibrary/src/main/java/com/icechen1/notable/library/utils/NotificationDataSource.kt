@@ -6,6 +6,7 @@ import android.content.Intent
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.os.Build
 import android.util.Log
 import com.icechen1.notable.library.widget.NotableWidget
 import com.icechen1.notable.library.widget.NotableWidgetProvider
@@ -92,9 +93,13 @@ class NotificationDataSource(context: Context) {
 
         // Android 14+ does not deliver implicit broadcasts to non-exported
         // receivers. Send the widget an explicit broadcast so it always refreshes.
-        val widgetIntent = Intent(mContext, NotableWidgetProvider::class.java)
-        widgetIntent.action = NotableWidget.ACTION_DATABASE_CHANGED
-        mContext.sendBroadcast(widgetIntent)
+        // On older versions the package broadcast above already reaches the widget,
+        // so send the explicit one only when it is needed.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val widgetIntent = Intent(mContext, NotableWidgetProvider::class.java)
+            widgetIntent.action = NotableWidget.ACTION_DATABASE_CHANGED
+            mContext.sendBroadcast(widgetIntent)
+        }
     }
 
     /**
@@ -111,13 +116,6 @@ class NotificationDataSource(context: Context) {
         )
         notifyChanged()
         return rowId != -1L
-    }
-
-    /**
-     * Returns the ids of all reminders, active and dismissed.
-     */
-    fun getAllIds(): Set<Int> {
-        return idsIn(database!!)
     }
 
     /**
@@ -289,6 +287,13 @@ class NotificationDataSource(context: Context) {
         } finally {
             cursor?.close()
         }
+    }
+
+    /**
+     * Returns the ids of all reminders, active and dismissed.
+     */
+    fun getAllIds(): Set<Int> {
+        return idsIn(database!!)
     }
 
     fun queryItems(filter: String?, groupByColor: Boolean): List<NotificationItem> {
