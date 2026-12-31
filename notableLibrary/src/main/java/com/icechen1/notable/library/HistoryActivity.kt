@@ -109,6 +109,8 @@ class HistoryActivity : AppCompatActivity() {
         } else {
             registerReceiver(receiver, filter)
         }
+        // Refresh changes made while this activity was stopped, such as a dismiss from Detail.
+        refreshKey++
     }
 
     override fun onStop() {

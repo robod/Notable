@@ -30,6 +30,7 @@ class PreferencesActivity : FragmentActivity() {
     }
 
     private var pendingImport by mutableStateOf<BackupHelper.ImportPlan?>(null)
+    private var notificationPrefsSnapshot: String? = null
 
     private val exportLauncher = registerForActivityResult(
         ActivityResultContracts.CreateDocument("application/json")
@@ -73,6 +74,7 @@ class PreferencesActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
 
         ensureDefaults(prefs)
+        notificationPrefsSnapshot = notificationPrefsSnapshot()
         val proFeatures = resources.getBoolean(R.bool.pro_features)
 
         setContent {
@@ -265,9 +267,29 @@ class PreferencesActivity : FragmentActivity() {
         localeManager.applicationLocales = locales
     }
 
+    /**
+     * Values that change how existing notifications look or behave.
+     */
+    private fun notificationPrefsSnapshot(): String {
+        val prefs = defaultSharedPreferences(this)
+        return listOf(
+            "onClickAction",
+            "show_on_lock_screen",
+            "expand_buttons",
+            "swipe",
+            "priority",
+            "notification_sound",
+            "shortcut"
+        ).joinToString("|") { prefs.getString(it, null) ?: "" }
+    }
+
     override fun onPause() {
         super.onPause()
-        // Rebuild notifications for the new settings without removing them first.
-        NotificationService.restoreAsync(this)
+        // Rebuild notifications only when a notification setting changed.
+        val snapshot = notificationPrefsSnapshot()
+        if (snapshot != notificationPrefsSnapshot) {
+            notificationPrefsSnapshot = snapshot
+            NotificationService.restoreAsync(this)
+        }
     }
 }

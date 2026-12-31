@@ -165,7 +165,7 @@ fun PreferencesScreen(
                     IconButton(onClick = onBack) {
                         Icon(
                             painter = painterResource(backIcon),
-                            contentDescription = null,
+                            contentDescription = stringResource(R.string.back),
                             tint = Color.White
                         )
                     }
