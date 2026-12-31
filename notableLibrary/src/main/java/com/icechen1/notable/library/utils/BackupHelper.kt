@@ -85,6 +85,10 @@ object BackupHelper {
         }
         val versionNumber = root.opt("version") as? Number
             ?: throw BackupException("Missing backup version")
+        val versionValue = versionNumber.toDouble()
+        if (versionValue.isNaN() || versionValue % 1.0 != 0.0) {
+            throw BackupException("Unsupported backup version")
+        }
         val version = versionNumber.toInt()
         if (version < 1 || version > VERSION) {
             throw BackupException("Unsupported backup version")
@@ -201,7 +205,9 @@ object BackupHelper {
             throw BackupException("Invalid $key in backup")
         }
         val value = raw.toDouble()
-        if (value.isNaN() || value < min.toDouble() || value > Long.MAX_VALUE.toDouble()) {
+        if (value.isNaN() || value % 1.0 != 0.0 ||
+            value < min.toDouble() || value > Long.MAX_VALUE.toDouble()
+        ) {
             throw BackupException("Invalid $key in backup")
         }
         return raw.toLong()

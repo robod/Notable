@@ -209,12 +209,18 @@ object NotificationService {
         }
 
         val build = NotificationBuilder(context)
+        val notificationManager =
+            context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
         for (i in notif) {
             if (i.dismissed) {
-                continue // do not recreate dismissed ones
+                // Remove old notifications of dismissed reminders, for example after a
+                // backup import replaced an active reminder with a dismissed one.
+                notificationManager?.cancel(i.id)
+                continue
             }
             build.buildNotif(i)
         }
+        NotificationBuilder.updateSummary(context)
 
         refreshQuickAdd(context)
     }
