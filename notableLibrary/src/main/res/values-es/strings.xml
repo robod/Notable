@@ -95,4 +95,14 @@
     <string name="app_language_summary">Idioma que usa la app. No cambia el idioma del teléfono.</string>
     <string name="app_language_unsupported">Requiere Android 13 o posterior</string>
     <string name="language_system">Idioma del sistema</string>
+    <string name="import_done_replaced">Importados %1$d avisos. Reemplazados %2$d.</string>
+    <string name="import_dialog_title">Importar copia</string>
+    <string name="import_dialog_summary">Avisos nuevos: %1$d\nYa existen: %2$d</string>
+    <string name="import_dialog_note">Los avisos que ya existen se añaden como nuevos. Así tus avisos actuales no se pierden.</string>
+    <string name="import_confirm">Añadir como nuevos</string>
+    <string name="import_replace">Reemplazar existentes</string>
+    <string name="widget_name">Avisos de Notable</string>
+    <string name="widget_description">Muestra tus avisos y añade nuevos desde la pantalla de inicio</string>
+    <string name="widget_empty">No hay avisos</string>
+    <string name="widget_add">Añadir aviso</string>
 </resources>

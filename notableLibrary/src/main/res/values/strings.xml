@@ -41,7 +41,13 @@
     <string name="export_done">Backup saved</string>
     <string name="export_error">Could not save the backup</string>
     <string name="import_done">Imported %1$d reminders</string>
+    <string name="import_done_replaced">Imported %1$d reminders. Replaced %2$d.</string>
     <string name="import_error">Could not read the backup</string>
+    <string name="import_dialog_title">Import backup</string>
+    <string name="import_dialog_summary">New reminders: %1$d\nAlready exist: %2$d</string>
+    <string name="import_dialog_note">Reminders that already exist are added as new. This keeps your current reminders safe.</string>
+    <string name="import_confirm">Add as new</string>
+    <string name="import_replace">Replace existing</string>
     <string name="dismiss_reminder">Dismiss reminder</string>
     <string name="hide_expandable_options">Show expandable buttons</string>
     <string name="hide_expadable_description">(Android 4.1+) Show actions when a notification is expanded</string>
@@ -99,4 +105,8 @@
     <string name="app_language_summary">Language used by the app. Does not change the phone language.</string>
     <string name="app_language_unsupported">Requires Android 13 or newer</string>
     <string name="language_system">System default</string>
+    <string name="widget_name">Notable reminders</string>
+    <string name="widget_description">See your reminders and add new ones from the home screen</string>
+    <string name="widget_empty">No reminders</string>
+    <string name="widget_add">Add reminder</string>
 </resources>
