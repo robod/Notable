@@ -137,13 +137,12 @@ class PreferencesActivity : FragmentActivity() {
         val appContext: Context = applicationContext
         if (exporting) {
             Thread {
-                val message: String
-                try {
+                val message = try {
                     val json = BackupHelper.exportJson(appContext)
                     writeBackup(appContext, uri, json)
-                    message = appContext.getString(R.string.export_done)
+                    appContext.getString(R.string.export_done)
                 } catch (e: Exception) {
-                    message = appContext.getString(R.string.export_error)
+                    appContext.getString(R.string.export_error)
                 }
                 showToast(message)
             }.start()
@@ -167,11 +166,10 @@ class PreferencesActivity : FragmentActivity() {
         pendingImport = null
         val appContext: Context = applicationContext
         Thread {
-            val message: String
-            try {
+            val message = try {
                 val result = BackupHelper.importItems(appContext, plan.items, mode)
                 NotificationService.restoreAsync(appContext)
-                message = if (result.replaced > 0) {
+                if (result.replaced > 0) {
                     appContext.getString(
                         R.string.import_done_replaced,
                         result.imported,
@@ -181,7 +179,7 @@ class PreferencesActivity : FragmentActivity() {
                     appContext.getString(R.string.import_done, result.imported)
                 }
             } catch (e: Exception) {
-                message = appContext.getString(R.string.import_error)
+                appContext.getString(R.string.import_error)
             }
             showToast(message)
         }.start()
