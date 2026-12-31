@@ -12,5 +12,6 @@
     <color name="holo_blue_dark">#0086b3</color>
     <color name="separator_light">#ffeaeaea</color>
     <color name="separator_dark">#616161</color>
+    <color name="widget_background">#005F7A</color>
     <color name="ic_launcher_background">#FFFFFF</color>
 </resources>

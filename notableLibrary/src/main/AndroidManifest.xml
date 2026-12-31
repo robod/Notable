@@ -30,6 +30,20 @@
             android:exported="false" />
 
         <receiver
+            android:name=".widget.NotableWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.icechen1.notable.DATABASE_CHANGED" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/notable_widget_info" />
+        </receiver>
+
+        <receiver
             android:name=".utils.DeviceBootListener"
             android:exported="true">
             <intent-filter android:priority="0">
